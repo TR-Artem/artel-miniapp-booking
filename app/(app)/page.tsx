@@ -5,17 +5,38 @@ import Link from "next/link";
 import {
   ArrowRight,
   BellRing,
+  CalendarCheck,
   Gift,
   LogIn,
+  MapPin,
   Sparkles,
   Zap,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import type { Booking, MeResponse } from "@/lib/types";
-import { formatDateShort, formatTime } from "@/lib/format";
+import { DISPLAY_TIMEZONE, formatTime } from "@/lib/format";
 import { DemoBadge } from "@/components/DemoBadge";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+function DateChip({ iso }: { iso: string }) {
+  const parts = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: DISPLAY_TIMEZONE,
+    day: "numeric",
+    month: "short",
+  }).formatToParts(new Date(iso));
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+
+  return (
+    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-ink text-white">
+      <span className="text-lg font-bold leading-none">{day}</span>
+      <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-300">
+        {month.replace(".", "")}
+      </span>
+    </div>
+  );
+}
 
 export default function HomePage() {
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -63,115 +84,112 @@ export default function HomePage() {
     };
   }, []);
 
+  const firstName = me?.client.firstName;
+
   return (
-    <div className="px-5 pb-6 pt-5">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-sm font-bold text-white">
-            А
-          </div>
-          <div>
-            <p className="text-sm font-bold leading-tight text-ink">Артель</p>
-            <p className="text-[11px] leading-tight text-slate-400">
-              демо-салон «Астра»
-            </p>
-          </div>
-        </div>
-        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/10">
-          Демо
-        </span>
-      </div>
-
-      <section className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white">
-        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-emerald-400/20 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-sky-400/10 blur-2xl" />
-
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
-          Telegram Mini App
+    <div className="px-5 pb-6 pt-6">
+      <header>
+        <p className="text-sm font-medium text-slate-400">
+          {firstName ? `Привет, ${firstName}` : "Добро пожаловать"}
         </p>
-        <h1 className="relative mt-2 text-[28px] font-bold leading-[1.15] tracking-tight">
-          Запись за 30 секунд
+        <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-ink">
+          Салон «Астра»
         </h1>
-        <p className="relative mt-2 max-w-[16rem] text-sm leading-5 text-slate-300">
-          Без звонков и приложений. Выберите услугу, мастера и время прямо в
-          Telegram.
+      </header>
+
+      <section className="relative mt-5 overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-[0_20px_40px_-12px_rgba(31,41,55,0.45)]">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-12 h-44 w-44 rounded-full bg-sky-400/15 blur-3xl" />
+
+        <div className="relative flex items-center gap-2">
+          <Sparkles size={14} className="text-emerald-300" />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
+            Онлайн-запись
+          </p>
+        </div>
+        <h2 className="relative mt-3 text-2xl font-bold leading-[1.2] tracking-tight">
+          Выберите услугу и время за 30&nbsp;секунд
+        </h2>
+        <p className="relative mt-2 text-sm leading-relaxed text-slate-300">
+          Без звонков. Напомним за сутки, бонусы за каждый визит.
         </p>
 
-        {loading ? (
-          <div className="relative mt-5 h-12 w-full animate-pulse rounded-xl bg-white/10" />
-        ) : needAuth ? (
-          demoMode ? (
-            <a href="/api/demo/login" className="btn-primary relative mt-5">
-              <LogIn size={18} />
-              Войти как демо-клиент
-            </a>
+        <div className="relative mt-6">
+          {loading ? (
+            <div className="h-12 w-full animate-pulse rounded-2xl bg-white/10" />
+          ) : needAuth ? (
+            demoMode ? (
+              <a href="/api/demo/login" className="btn-primary">
+                <LogIn size={18} />
+                Войти как демо-клиент
+              </a>
+            ) : (
+              <p className="rounded-2xl bg-white/10 p-3 text-center text-xs leading-5 text-slate-200">
+                Откройте приложение через Telegram-бота, чтобы записаться.
+              </p>
+            )
           ) : (
-            <p className="relative mt-5 rounded-xl bg-white/10 p-3 text-xs leading-5 text-slate-200">
-              Откройте приложение через Telegram-бота, чтобы записаться.
-            </p>
-          )
-        ) : (
-          <Link href="/services" className="btn-primary relative mt-5">
-            Записаться
-            <ArrowRight size={18} />
-          </Link>
-        )}
-
-        <div className="relative mt-4 flex flex-wrap gap-2 text-[11px] text-slate-300">
-          <span className="rounded-full bg-white/10 px-2.5 py-1">3 экрана</span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1">
-            Бонусы 5%
-          </span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1">
-            Напоминание
-          </span>
+            <Link href="/services" className="btn-primary">
+              Записаться
+              <ArrowRight size={18} />
+            </Link>
+          )}
         </div>
       </section>
 
-      {me && !needAuth && (
-        <div className="mt-4 flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-900/5">
-          <div>
-            <p className="text-xs text-slate-400">Здравствуйте</p>
-            <p className="text-sm font-bold text-ink">{me.client.firstName}</p>
+      {!loading && !needAuth && me && (
+        <Link
+          href="/me"
+          className="mt-3 flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-900/5 transition active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Gift size={19} />
+            </span>
+            <div>
+              <p className="text-xs text-slate-400">Бонусный счёт</p>
+              <p className="text-base font-bold text-ink">
+                {me.client.bonusBalance}{" "}
+                <span className="text-sm font-medium text-slate-500">бонусов</span>
+              </p>
+            </div>
           </div>
-          <Link
-            href="/me"
-            className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700"
-          >
-            <Gift size={16} />
-            {me.client.bonusBalance} бонусов
-          </Link>
-        </div>
+          <ArrowRight size={18} className="text-slate-300" />
+        </Link>
       )}
 
       {nextBooking && !needAuth && (
-        <section className="mt-4">
-          <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Ближайшая запись
-          </p>
+        <section className="mt-6">
+          <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            Ближайший визит
+          </h2>
           <Link
             href="/me"
-            className="block rounded-2xl bg-white p-4 ring-1 ring-slate-900/5 transition active:scale-[0.99]"
+            className="card flex items-center gap-4 transition active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-bold text-ink">
+            <DateChip iso={nextBooking.startAt} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-bold text-ink">
                 {nextBooking.service.name}
               </p>
-              <span className="text-xs font-semibold text-emerald-600">
-                {formatDateShort(nextBooking.startAt)},{" "}
-                {formatTime(nextBooking.startAt)}
-              </span>
+              <p className="mt-0.5 truncate text-xs text-slate-500">
+                {nextBooking.master.name} · {formatTime(nextBooking.startAt)}
+              </p>
+              <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-slate-400">
+                <MapPin size={11} />
+                {nextBooking.salon.address}
+              </p>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              {nextBooking.master.name} · {nextBooking.salon.name}
-            </p>
+            <CalendarCheck size={18} className="shrink-0 text-emerald-500" />
           </Link>
         </section>
       )}
 
-      <section className="mt-6">
-        <h2 className="px-1 text-sm font-bold text-ink">Почему удобно</h2>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+      <section className="mt-7">
+        <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          Почему удобно
+        </h2>
+        <div className="grid grid-cols-3 gap-2.5">
           {[
             { icon: Zap, title: "Быстро", text: "3 экрана" },
             { icon: Gift, title: "Выгодно", text: "5% бонусами" },
@@ -179,31 +197,33 @@ export default function HomePage() {
           ].map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl bg-white p-3 text-center ring-1 ring-slate-900/5"
+              className="flex flex-col items-start rounded-2xl bg-white p-3.5 ring-1 ring-slate-900/5"
             >
-              <item.icon size={18} className="mx-auto text-emerald-500" />
-              <p className="mt-1.5 text-xs font-bold text-ink">{item.title}</p>
-              <p className="mt-0.5 text-[10px] leading-3 text-slate-400">
-                {item.text}
-              </p>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <item.icon size={17} />
+              </span>
+              <p className="mt-3 text-[13px] font-bold text-ink">{item.title}</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-slate-400">{item.text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-6">
-        <h2 className="px-1 text-sm font-bold text-ink">Как это работает</h2>
-        <ol className="mt-2 space-y-2">
+      <section className="mt-7">
+        <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          Как это работает
+        </h2>
+        <ol className="relative space-y-2.5 rounded-2xl bg-white p-4 ring-1 ring-slate-900/5">
           {[
             "Выберите услугу и мастера",
             "Отметьте удобное время",
             "Подтвердите — и мы напомним",
-          ].map((step, index) => (
-            <li
-              key={step}
-              className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-900/5"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-600">
+          ].map((step, index, all) => (
+            <li key={step} className="relative flex items-center gap-3">
+              {index < all.length - 1 && (
+                <span className="absolute left-[13px] top-8 h-[calc(100%-4px)] w-px bg-slate-200" />
+              )}
+              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
                 {index + 1}
               </span>
               <span className="text-sm text-slate-600">{step}</span>
@@ -211,11 +231,6 @@ export default function HomePage() {
           ))}
         </ol>
       </section>
-
-      <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-        <Sparkles size={12} />
-        Сделано студией «Артель» как демо
-      </div>
 
       <DemoBadge />
     </div>
