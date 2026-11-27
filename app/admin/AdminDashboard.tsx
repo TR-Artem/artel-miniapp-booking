@@ -6,44 +6,105 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   LogOut,
   Phone,
   RefreshCw,
   RotateCcw,
   Send,
+  Sparkles,
   X,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
-import type {
-  AdminBookingsResponse,
-  AvailabilityResponse,
-  Booking,
-} from "@/lib/types";
-import {
-  formatDateInput,
-  formatDateLong,
-  formatPrice,
-  formatTime,
-} from "@/lib/format";
+import type { AdminBookingsResponse, AvailabilityResponse, Booking } from "@/lib/types";
+import { formatDateInput, formatDateLong, formatPrice, formatTime } from "@/lib/format";
+import { addDaysToDateString } from "@/lib/time";
 import { formatPhone } from "@/lib/phone";
 import { STATUS_LABELS, STATUS_STYLES } from "@/lib/labels";
+import { Sheet } from "@/components/ui/Sheet";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
+import { StateCard } from "@/components/ui/StateCard";
+import { useToast } from "@/components/ui/Toaster";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
+type Action = "complete" | "cancel" | "remind";
+
+function StatTile({
+  label,
+  value,
+  tone,
+  icon: Icon,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+  icon: typeof CalendarDays;
+}) {
+  return (
+    <div className="card flex items-center gap-3 p-4">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
+        <Icon size={18} />
+      </span>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">{label}</p>
+        <p className="font-serif text-2xl font-semibold leading-none text-ink">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function ActionButton({
+  children,
+  icon: Icon,
+  tone,
+  onClick,
+  disabled,
+}: {
+  children: React.ReactNode;
+  icon: typeof Check;
+  tone: "primary" | "neutral" | "soft" | "danger";
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const tones = {
+    primary: "bg-brand text-white hover:bg-brand-dark",
+    neutral: "bg-stone-100 text-stone-700 hover:bg-stone-200",
+    soft: "bg-blush text-brand-dark hover:bg-rose-100",
+    danger: "bg-white text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50",
+  } as const;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`press inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold transition disabled:opacity-40 ${tones[tone]}`}
+    >
+      <Icon size={13} />
+      {children}
+    </button>
+  );
+}
+
 export function AdminDashboard() {
   const router = useRouter();
+  const notify = useToast();
 
   const [date, setDate] = useState(() => formatDateInput(new Date()));
   const [data, setData] = useState<AdminBookingsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
   const [actionId, setActionId] = useState("");
 
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
   const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
-  const [rescheduleData, setRescheduleData] =
-    useState<AvailabilityResponse | null>(null);
+  const [rescheduleData, setRescheduleData] = useState<AvailabilityResponse | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleSlot, setRescheduleSlot] = useState("");
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
@@ -57,14 +118,12 @@ export function AdminDashboard() {
         );
         setData(response);
         setError("");
-      } catch (error) {
-        if (error instanceof ApiClientError && error.status === 401) {
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 401) {
           router.replace("/admin/login");
           return;
         }
-        setError(
-          error instanceof Error ? error.message : "Не удалось загрузить записи",
-        );
+        setError(err instanceof Error ? err.message : "Не удалось загрузить записи");
       } finally {
         setLoading(false);
       }
@@ -76,43 +135,34 @@ export function AdminDashboard() {
     load(date);
   }, [date, load]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 3200);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  async function act(
-    booking: Booking,
-    action: "complete" | "cancel" | "remind",
-  ) {
-    if (
-      action === "cancel" &&
-      !window.confirm("Отменить запись? Клиент получит уведомление.")
-    ) {
-      return;
-    }
-
+  async function runAction(booking: Booking, action: Action) {
     setActionId(booking.id);
     try {
-      const response = await apiFetch<{
-        bonusEarned?: number;
-        message?: string;
-      }>(`/api/admin/bookings/${booking.id}/${action}`, { method: "POST" });
-
-      setToast(
-        action === "complete"
-          ? `Визит завершён. Начислено ${response.bonusEarned ?? 0} бонусов`
-          : action === "remind"
-            ? response.message || "Готово"
-            : "Запись отменена",
+      const response = await apiFetch<{ bonusEarned?: number; message?: string }>(
+        `/api/admin/bookings/${booking.id}/${action}`,
+        { method: "POST" },
       );
+
+      if (action === "complete") {
+        notify(`Визит завершён · начислено ${response.bonusEarned ?? 0} бонусов`, "success");
+      } else if (action === "remind") {
+        notify(response.message || "Напоминание отправлено", "info");
+      } else {
+        notify("Запись отменена, клиент получит уведомление", "success");
+      }
       await load(date);
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Не удалось выполнить");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Не удалось выполнить действие", "error");
     } finally {
       setActionId("");
     }
+  }
+
+  async function confirmCancel() {
+    if (!cancelTarget) return;
+    const target = cancelTarget;
+    setCancelTarget(null);
+    await runAction(target, "cancel");
   }
 
   async function openReschedule(booking: Booking) {
@@ -127,11 +177,9 @@ export function AdminDashboard() {
         `/api/slots?masterId=${booking.master.id}&serviceId=${booking.service.id}`,
       );
       setRescheduleData(response);
-      setRescheduleDate(
-        response.days.find((day) => day.slots.length > 0)?.date ?? "",
-      );
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Не удалось загрузить слоты");
+      setRescheduleDate(response.days.find((day) => day.slots.length > 0)?.date ?? "");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Не удалось загрузить слоты", "error");
       setRescheduleTarget(null);
     } finally {
       setRescheduleLoading(false);
@@ -143,18 +191,15 @@ export function AdminDashboard() {
     setActionId(rescheduleTarget.id);
 
     try {
-      await apiFetch(
-        `/api/admin/bookings/${rescheduleTarget.id}/reschedule`,
-        {
-          method: "POST",
-          body: JSON.stringify({ startAt: rescheduleSlot }),
-        },
-      );
-      setToast("Запись перенесена");
+      await apiFetch(`/api/admin/bookings/${rescheduleTarget.id}/reschedule`, {
+        method: "POST",
+        body: JSON.stringify({ startAt: rescheduleSlot }),
+      });
+      notify("Запись перенесена, клиент получит уведомление", "success");
       setRescheduleTarget(null);
       await load(date);
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Не удалось перенести");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Не удалось перенести запись", "error");
     } finally {
       setActionId("");
     }
@@ -166,39 +211,36 @@ export function AdminDashboard() {
     router.refresh();
   }
 
-  async function resetDemo() {
-    if (!window.confirm("Сбросить демо-данные? Все записи будут пересозданы.")) {
-      return;
-    }
-
+  async function confirmReset() {
+    setResetting(true);
     try {
       await apiFetch("/api/admin/demo/reset", { method: "POST" });
-      setToast("Демо-данные обновлены");
+      notify("Демо-данные пересозданы", "success");
+      setResetOpen(false);
       await load(date);
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Не удалось сбросить");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Не удалось сбросить данные", "error");
+    } finally {
+      setResetting(false);
     }
   }
 
-  const activeDay = rescheduleData?.days.find(
-    (day) => day.date === rescheduleDate,
-  );
+  const activeDay = rescheduleData?.days.find((day) => day.date === rescheduleDate);
+  const formattedDate = formatDateLong(`${date}T12:00:00+03:00`);
 
   return (
-    <div className="min-h-dvh bg-slate-100 pb-10">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+    <div className="relative min-h-dvh overflow-hidden bg-surface pb-16">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-blush to-transparent" />
+
+      <header className="sticky top-0 z-30 border-b border-rose-950/5 bg-white/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-sm font-bold text-white">
-              А
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] text-gold shadow-[0_8px_18px_-8px_rgba(43,27,46,0.6)]">
+              <Sparkles size={17} />
             </div>
             <div>
-              <p className="text-sm font-bold leading-tight text-ink">
-                Админка · Астра
-              </p>
-              <p className="text-[11px] leading-tight text-slate-400">
-                демо-салон · записи
-              </p>
+              <p className="font-serif text-[15px] font-semibold leading-tight text-ink">Астра · админ</p>
+              <p className="text-[11px] leading-tight text-stone-400">панель записей</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -206,203 +248,184 @@ export function AdminDashboard() {
               Приложение
             </Link>
             <button type="button" onClick={logout} className="btn-ghost">
-              <LogOut size={16} />
+              <LogOut size={15} />
               Выйти
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <main className="relative mx-auto max-w-5xl px-5 py-6">
+        <div className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
-              Записи на день
+            <p className="eyebrow">Расписание</p>
+            <h1 className="mt-1 font-serif text-[28px] font-semibold leading-tight tracking-tight text-ink">
+              {formattedDate}
             </h1>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Отмена, перенос и напоминания
-            </p>
           </div>
           <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand"
-            />
+            <div className="flex h-11 items-center rounded-2xl bg-white p-1 ring-1 ring-rose-950/5">
+              <button
+                type="button"
+                onClick={() => setDate(addDaysToDateString(date, -1))}
+                aria-label="Предыдущий день"
+                className="press flex h-9 w-9 items-center justify-center rounded-xl text-stone-500 hover:bg-blush hover:text-brand-dark"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <input
+                type="date"
+                value={date}
+                onChange={(event) => event.target.value && setDate(event.target.value)}
+                className="w-36 bg-transparent px-1 text-center text-sm font-medium text-stone-700 outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setDate(addDaysToDateString(date, 1))}
+                aria-label="Следующий день"
+                className="press flex h-9 w-9 items-center justify-center rounded-xl text-stone-500 hover:bg-blush hover:text-brand-dark"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => load(date)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition active:scale-95"
               aria-label="Обновить"
+              className="press flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-stone-500 ring-1 ring-rose-950/5 hover:text-brand-dark"
             >
-              <RefreshCw size={17} />
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-600">
-            {error}
-          </div>
-        )}
-
-        <section className="mt-4 grid grid-cols-3 gap-2">
-          {[
-            { label: "Всего", value: data?.summary.total ?? 0, tone: "text-ink" },
-            {
-              label: "Завершено",
-              value: data?.summary.completed ?? 0,
-              tone: "text-sky-600",
-            },
-            {
-              label: "Отменено",
-              value: data?.summary.cancelled ?? 0,
-              tone: "text-rose-500",
-            },
-          ].map((item) => (
-            <div key={item.label} className="card py-3">
-              <p className="text-[11px] font-medium text-slate-400">
-                {item.label}
-              </p>
-              <p className={`mt-0.5 text-2xl font-bold ${item.tone}`}>
-                {item.value}
-              </p>
-            </div>
-          ))}
+        <section className="animate-fade-up mt-6 grid grid-cols-3 gap-3" style={{ animationDelay: "0.08s" }}>
+          <StatTile label="Всего" value={data?.summary.total ?? 0} tone="bg-blush text-brand-dark" icon={CalendarDays} />
+          <StatTile label="Завершено" value={data?.summary.completed ?? 0} tone="bg-violet-50 text-violet-700" icon={Check} />
+          <StatTile label="Отменено" value={data?.summary.cancelled ?? 0} tone="bg-rose-50 text-rose-600" icon={X} />
         </section>
 
         {data && data.summary.byMaster.length > 0 && (
-          <section className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Загрузка
-            </span>
+          <section className="animate-fade-up mt-4 flex flex-wrap items-center gap-2" style={{ animationDelay: "0.12s" }}>
+            <span className="label mr-1">Загрузка</span>
             {data.summary.byMaster.map((row) => (
               <span
                 key={row.name}
-                className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-900/5"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-stone-600 ring-1 ring-rose-950/5"
               >
-                {row.name}: {row.count}
+                {row.name}
+                <span className="rounded-full bg-blush px-1.5 text-[11px] font-semibold text-brand-dark">
+                  {row.count}
+                </span>
               </span>
             ))}
           </section>
         )}
 
-        <section className="mt-5 space-y-2">
-          {loading &&
-            [0, 1, 2].map((item) => (
-              <div key={item} className="skeleton h-24 w-full" />
-            ))}
+        <section className="mt-6 space-y-3">
+          {loading && !data &&
+            [0, 1, 2].map((item) => <div key={item} className="skeleton h-28 w-full" />)}
 
-          {!loading &&
-            data?.bookings.map((booking) => (
-              <article key={booking.id} className="card">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-50">
-                      <span className="text-base font-bold text-ink">
-                        {formatTime(booking.startAt)}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {booking.service.durationMin} мин
-                      </span>
-                    </div>
+          {error && (
+            <div className="card">
+              <StateCard
+                kind="error"
+                title="Не удалось загрузить записи"
+                text={error}
+                action={
+                  <button type="button" className="btn-secondary w-full" onClick={() => load(date)}>
+                    Повторить
+                  </button>
+                }
+              />
+            </div>
+          )}
+
+          {data?.bookings.map((booking, index) => {
+            const busy = actionId === booking.id;
+            return (
+              <article
+                key={booking.id}
+                className="card animate-fade-up group flex gap-4 overflow-hidden !p-0"
+                style={{ animationDelay: `${Math.min(index, 8) * 0.05}s` }}
+              >
+                <div className="flex w-24 shrink-0 flex-col items-center justify-center bg-gradient-to-b from-blush to-white px-3 py-5 text-center">
+                  <span className="font-serif text-2xl font-semibold leading-none text-ink">
+                    {formatTime(booking.startAt)}
+                  </span>
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-stone-500">
+                    <Clock size={10} />
+                    {booking.service.durationMin} мин
+                  </span>
+                </div>
+
+                <div className="min-w-0 flex-1 py-4 pr-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-ink">
-                        {booking.service.name} · {booking.master.name}
+                      <p className="truncate font-serif text-[17px] font-semibold text-ink">
+                        {booking.service.name}
                       </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                        <span className="font-medium text-slate-700">
-                          {booking.clientName}
-                        </span>
-                        <a
-                          href={`tel:${booking.clientPhone}`}
-                          className="inline-flex items-center gap-1 text-emerald-600"
-                        >
-                          <Phone size={11} />
-                          {formatPhone(booking.clientPhone)}
-                        </a>
-                      </p>
-                      <p className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
-                        <Clock size={11} />
-                        {formatDateLong(booking.startAt)} ·{" "}
-                        {formatPrice(booking.priceKopecks)}
-                        {booking.bonusUsed > 0 && ` · бонусы −${booking.bonusUsed} ₽`}
-                      </p>
+                      <p className="mt-0.5 text-xs text-stone-500">Мастер · {booking.master.name}</p>
                     </div>
-                  </div>
-
-                  <div className="flex flex-col items-end gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${STATUS_STYLES[booking.status]}`}
-                    >
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${STATUS_STYLES[booking.status]}`}>
                       {STATUS_LABELS[booking.status]}
                     </span>
+                  </div>
 
-                    {booking.status === "CONFIRMED" && (
-                      <div className="flex flex-wrap justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => act(booking, "complete")}
-                          disabled={actionId === booking.id}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-50 px-2 text-[11px] font-semibold text-sky-700 disabled:opacity-50"
-                        >
-                          <Check size={13} />
-                          Завершить
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openReschedule(booking)}
-                          disabled={actionId === booking.id}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 px-2 text-[11px] font-semibold text-slate-600 disabled:opacity-50"
-                        >
-                          <CalendarDays size={13} />
-                          Перенести
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => act(booking, "remind")}
-                          disabled={actionId === booking.id}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-700 disabled:opacity-50"
-                        >
-                          <Send size={13} />
-                          Напомнить
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => act(booking, "cancel")}
-                          disabled={actionId === booking.id}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-rose-50 px-2 text-[11px] font-semibold text-rose-600 disabled:opacity-50"
-                        >
-                          <X size={13} />
-                          Отменить
-                        </button>
-                      </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
+                    <span className="font-semibold text-stone-700">{booking.clientName}</span>
+                    <a
+                      href={`tel:${booking.clientPhone}`}
+                      className="inline-flex items-center gap-1 font-medium text-brand-dark hover:underline"
+                    >
+                      <Phone size={11} />
+                      {formatPhone(booking.clientPhone)}
+                    </a>
+                    <span className="text-stone-400">·</span>
+                    <span className="text-stone-500">{formatPrice(booking.priceKopecks)}</span>
+                    {booking.bonusUsed > 0 && (
+                      <span className="text-stone-400">бонусы −{booking.bonusUsed} ₽</span>
                     )}
                   </div>
+
+                  {booking.status === "CONFIRMED" && (
+                    <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-stone-100 pt-3">
+                      <ActionButton icon={Check} tone="primary" disabled={busy} onClick={() => runAction(booking, "complete")}>
+                        Завершить
+                      </ActionButton>
+                      <ActionButton icon={Send} tone="soft" disabled={busy} onClick={() => runAction(booking, "remind")}>
+                        Напомнить
+                      </ActionButton>
+                      <ActionButton icon={CalendarDays} tone="neutral" disabled={busy} onClick={() => openReschedule(booking)}>
+                        Перенести
+                      </ActionButton>
+                      <ActionButton icon={X} tone="danger" disabled={busy} onClick={() => setCancelTarget(booking)}>
+                        Отменить
+                      </ActionButton>
+                    </div>
+                  )}
                 </div>
               </article>
-            ))}
+            );
+          })}
 
-          {!loading && data?.bookings.length === 0 && (
-            <div className="card py-10 text-center">
-              <CalendarDays size={28} className="mx-auto text-slate-300" />
-              <p className="mt-2 text-sm font-semibold text-ink">
-                На этот день записей нет
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Выберите другую дату
-              </p>
+          {!loading && !error && data?.bookings.length === 0 && (
+            <div className="card">
+              <StateCard
+                kind="calendar"
+                title="На этот день записей нет"
+                text="Свободный день — хороший повод напомнить клиентам о себе."
+              />
             </div>
           )}
         </section>
 
         {demoMode && (
-          <div className="mt-8 flex justify-end">
+          <div className="mt-10 flex justify-center">
             <button
               type="button"
-              onClick={resetDemo}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 underline decoration-slate-300"
+              onClick={() => setResetOpen(true)}
+              className="press inline-flex items-center gap-1.5 rounded-full border border-dashed border-stone-300 px-4 py-2 text-xs font-medium text-stone-500 transition hover:border-brand hover:text-brand-dark"
             >
               <RotateCcw size={12} />
               Сбросить демо-данные
@@ -411,116 +434,121 @@ export function AdminDashboard() {
         )}
       </main>
 
-      {toast && (
-        <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-center text-sm font-medium text-white shadow-xl">
-          {toast}
-        </div>
-      )}
+      <ConfirmSheet
+        open={cancelTarget !== null}
+        title="Отменить запись?"
+        description={
+          cancelTarget
+            ? `${cancelTarget.clientName} · ${cancelTarget.service.name}, ${formatTime(cancelTarget.startAt)}. Клиент получит сообщение в Telegram.`
+            : ""
+        }
+        footnote="Бонусы, списанные при записи, вернутся клиенту."
+        destructive
+        confirmLabel="Отменить запись"
+        cancelLabel="Не отменять"
+        onConfirm={confirmCancel}
+        onClose={() => setCancelTarget(null)}
+      />
 
-      {rescheduleTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-5"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setRescheduleTarget(null)}
-        >
-          <div
-            className="max-h-[86dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 sm:rounded-3xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-ink">
-                  Перенести запись
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {rescheduleTarget.clientName} ·{" "}
-                  {rescheduleTarget.service.name}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRescheduleTarget(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500"
-                aria-label="Закрыть"
-              >
-                <X size={17} />
-              </button>
+      <ConfirmSheet
+        open={resetOpen}
+        title="Сбросить демо-данные?"
+        description="Все записи, мастера и бонусы вернутся к стартовому набору демо-салона."
+        footnote="Текущие записи и история бонусов будут удалены без возможности восстановления."
+        destructive
+        confirmLabel="Сбросить"
+        cancelLabel="Отмена"
+        loading={resetting}
+        onConfirm={confirmReset}
+        onClose={() => setResetOpen(false)}
+      />
+
+      <Sheet
+        open={rescheduleTarget !== null}
+        onClose={() => setRescheduleTarget(null)}
+        title="Перенести запись"
+        description={
+          rescheduleTarget
+            ? `${rescheduleTarget.clientName} · ${rescheduleTarget.service.name}, мастер ${rescheduleTarget.master.name}`
+            : ""
+        }
+      >
+        {rescheduleLoading ? (
+          <div className="space-y-3">
+            <div className="skeleton h-16 w-full" />
+            <div className="skeleton h-32 w-full" />
+          </div>
+        ) : (
+          <>
+            <p className="label mb-2">Дата</p>
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {rescheduleData?.days.map((day) => {
+                const [weekday, datePart] = day.label.split(", ");
+                const selected = day.date === rescheduleDate;
+                const empty = day.slots.length === 0;
+                return (
+                  <button
+                    key={day.date}
+                    type="button"
+                    disabled={empty}
+                    onClick={() => {
+                      setRescheduleDate(day.date);
+                      setRescheduleSlot("");
+                    }}
+                    className={`press flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl transition ${
+                      selected
+                        ? "bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                        : empty
+                          ? "bg-stone-100/60 text-stone-300"
+                          : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                    }`}
+                  >
+                    <span className="text-[10px] font-semibold uppercase opacity-80">{weekday}</span>
+                    <span className="mt-0.5 font-serif text-[13px] font-semibold">{datePart}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {rescheduleLoading ? (
-              <div className="mt-5 space-y-2">
-                <div className="skeleton h-14 w-full" />
-                <div className="skeleton h-28 w-full" />
+            <p className="label mb-2 mt-5">Время</p>
+            <div key={rescheduleDate} className="grid grid-cols-4 gap-2">
+              {activeDay?.slots.map((slot, index) => {
+                const selected = rescheduleSlot === slot.startAt;
+                return (
+                  <button
+                    key={slot.startAt}
+                    type="button"
+                    onClick={() => setRescheduleSlot(slot.startAt)}
+                    style={{ animationDelay: `${Math.min(index, 12) * 0.02}s` }}
+                    className={`press animate-scale-in h-11 rounded-xl text-sm font-semibold transition ${
+                      selected
+                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_8px_16px_-6px_rgba(184,69,110,0.6)]"
+                        : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                    }`}
+                  >
+                    {slot.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeDay && activeDay.slots.length === 0 && (
+              <div className="mt-4 rounded-2xl bg-stone-50 p-4 text-center text-sm text-stone-500">
+                На этот день свободного времени нет
               </div>
-            ) : (
-              <>
-                <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {rescheduleData?.days.map((day) => (
-                    <button
-                      key={day.date}
-                      type="button"
-                      disabled={day.slots.length === 0}
-                      onClick={() => {
-                        setRescheduleDate(day.date);
-                        setRescheduleSlot("");
-                      }}
-                      className={`flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-xl border text-[10px] font-semibold transition ${
-                        day.date === rescheduleDate
-                          ? "border-brand bg-brand text-white"
-                          : day.slots.length === 0
-                            ? "border-slate-100 bg-slate-50 text-slate-300"
-                            : "border-slate-200 bg-white text-slate-600"
-                      }`}
-                    >
-                      <span className="text-[9px] uppercase">
-                        {day.label.split(", ")[0]}
-                      </span>
-                      <span className="mt-0.5 text-[10px] font-bold">
-                        {day.label.split(", ")[1]}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-4 grid grid-cols-4 gap-2">
-                  {activeDay?.slots.map((slot) => (
-                    <button
-                      key={slot.startAt}
-                      type="button"
-                      onClick={() => setRescheduleSlot(slot.startAt)}
-                      className={`h-10 rounded-xl border text-sm font-semibold transition ${
-                        rescheduleSlot === slot.startAt
-                          ? "border-brand bg-brand text-white"
-                          : "border-slate-200 bg-white text-slate-700"
-                      }`}
-                    >
-                      {slot.label}
-                    </button>
-                  ))}
-                </div>
-
-                {activeDay && activeDay.slots.length === 0 && (
-                  <p className="mt-4 rounded-xl bg-slate-100 p-3 text-center text-xs text-slate-500">
-                    На этот день свободного времени нет
-                  </p>
-                )}
-
-                <button
-                  type="button"
-                  onClick={submitReschedule}
-                  disabled={!rescheduleSlot || actionId === rescheduleTarget.id}
-                  className="btn-primary mt-5"
-                >
-                  {actionId === rescheduleTarget.id
-                    ? "Переносим..."
-                    : "Перенести запись"}
-                </button>
-              </>
             )}
-          </div>
-        </div>
-      )}
+
+            <button
+              type="button"
+              onClick={submitReschedule}
+              disabled={!rescheduleSlot || actionId === rescheduleTarget?.id}
+              className="btn-primary mt-6"
+            >
+              {actionId === rescheduleTarget?.id ? "Переносим…" : "Перенести запись"}
+            </button>
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }

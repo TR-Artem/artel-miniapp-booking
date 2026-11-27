@@ -9,6 +9,7 @@ import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
 import { DemoBadge } from "@/components/DemoBadge";
 import { StepProgress } from "@/components/StepProgress";
+import { StateCard } from "@/components/ui/StateCard";
 
 const CATEGORY_ICONS: Record<string, typeof Scissors> = {
   Волосы: Scissors,
@@ -94,7 +95,15 @@ export default function ServicesPage() {
             </div>
           ))}
 
-        {error && <div className="card text-sm text-rose-600">{error}</div>}
+        {error && (
+          <div className="card">
+            <StateCard kind="error" compact title="Не удалось загрузить услуги" text={error} action={
+              <button type="button" className="btn-secondary w-full" onClick={() => window.location.reload()}>
+                Обновить
+              </button>
+            } />
+          </div>
+        )}
 
         {!loading &&
           !error &&

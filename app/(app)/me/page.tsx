@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarX2,
   Gift,
   LogIn,
   Minus,
@@ -18,6 +17,9 @@ import { BONUS_LABELS } from "@/lib/labels";
 import { PageHeader } from "@/components/PageHeader";
 import { BookingCard } from "@/components/BookingCard";
 import { DemoBadge } from "@/components/DemoBadge";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
+import { StateCard } from "@/components/ui/StateCard";
+import { useToast } from "@/components/ui/Toaster";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -28,6 +30,8 @@ export default function MePage() {
   const [needAuth, setNeedAuth] = useState(false);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
+  const [pendingCancel, setPendingCancel] = useState<Booking | null>(null);
+  const notify = useToast();
 
   const load = useCallback(async () => {
     try {
@@ -55,23 +59,29 @@ export default function MePage() {
     load();
   }, [load]);
 
-  async function cancelBooking(booking: Booking) {
-    if (!window.confirm("Точно отменить запись? Бонусы вернутся на счёт.")) {
-      return;
-    }
+  function requestCancel(booking: Booking) {
+    setPendingCancel(booking);
+  }
+
+  async function confirmCancel() {
+    const booking = pendingCancel;
+    if (!booking) return;
 
     setCancellingId(booking.id);
-    setError("");
 
     try {
       await apiFetch(`/api/bookings/${booking.id}/cancel`, { method: "POST" });
       window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
+      notify(
+        `Запись отменена${booking.bonusUsed > 0 ? `, ${booking.bonusUsed} бонусов вернулись на счёт` : ""}`,
+        "success",
+      );
+      setPendingCancel(null);
       await load();
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Не удалось отменить запись",
-      );
       window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("error");
+      notify(error instanceof Error ? error.message : "Не удалось отменить запись", "error");
+      setPendingCancel(null);
     } finally {
       setCancellingId("");
     }
@@ -113,20 +123,20 @@ export default function MePage() {
       <div className="pb-6">
         <PageHeader title="Мои записи" backHref="/" />
         <div className="mt-4 px-5">
-          <div className="card text-center">
-            <CalendarX2 size={28} className="mx-auto text-stone-300" />
-            <p className="mt-2 text-sm font-semibold text-ink">
-              Записей пока нет
-            </p>
-            <p className="mt-1 text-xs leading-5 text-stone-500">
-              Откройте приложение в Telegram или войдите в демо-режим.
-            </p>
-            {demoMode && (
-              <a href="/api/demo/login?next=/me" className="btn-primary mt-4">
-                <LogIn size={18} />
-                Войти как демо-клиент
-              </a>
-            )}
+          <div className="card">
+            <StateCard
+              kind="offline"
+              title="Нужен вход"
+              text="Откройте приложение через Telegram-бота или войдите в демо-режим, чтобы увидеть записи."
+              action={
+                demoMode ? (
+                  <a href="/api/demo/login?next=/me" className="btn-primary">
+                    <LogIn size={18} />
+                    Войти как демо-клиент
+                  </a>
+                ) : undefined
+              }
+            />
           </div>
         </div>
       </div>
@@ -139,6 +149,27 @@ export default function MePage() {
         title="Мои записи"
         subtitle={me ? me.client.firstName : undefined}
         backHref="/"
+      />
+
+      <ConfirmSheet
+        open={pendingCancel !== null}
+        title="Отменить запись?"
+        description={
+          pendingCancel
+            ? `${pendingCancel.service.name} · ${pendingCancel.master.name}, ${formatDateShort(pendingCancel.startAt)} в ${formatTime(pendingCancel.startAt)}`
+            : ""
+        }
+        footnote={
+          pendingCancel && pendingCancel.bonusUsed > 0
+            ? `Списанные ${pendingCancel.bonusUsed} бонусов вернутся на счёт.`
+            : "Отменить можно не позднее чем за 3 часа до визита."
+        }
+        destructive
+        confirmLabel="Да, отменить"
+        cancelLabel="Оставить"
+        loading={cancellingId !== ""}
+        onConfirm={confirmCancel}
+        onClose={() => setPendingCancel(null)}
       />
 
       <div className="mt-2 px-5">
@@ -169,8 +200,18 @@ export default function MePage() {
 
       {error && (
         <div className="mt-4 px-5">
-          <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">
-            {error}
+          <div className="card">
+            <StateCard
+              kind="error"
+              compact
+              title="Не удалось загрузить записи"
+              text={error}
+              action={
+                <button type="button" className="btn-secondary w-full" onClick={() => load()}>
+                  Повторить
+                </button>
+              }
+            />
           </div>
         </div>
       )}
@@ -184,7 +225,7 @@ export default function MePage() {
             <BookingCard
               key={booking.id}
               booking={booking}
-              onCancel={cancelBooking}
+              onCancel={requestCancel}
               cancelling={cancellingId === booking.id}
             />
           ))}

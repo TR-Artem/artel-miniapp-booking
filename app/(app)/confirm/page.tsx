@@ -23,6 +23,8 @@ import {
 import { formatPhone } from "@/lib/phone";
 import { PageHeader } from "@/components/PageHeader";
 import { StepProgress } from "@/components/StepProgress";
+import { StateCard } from "@/components/ui/StateCard";
+import { CircleAlert } from "lucide-react";
 
 function ConfirmFlow() {
   const searchParams = useSearchParams();
@@ -137,31 +139,27 @@ function ConfirmFlow() {
       <div className="pb-6">
         <PageHeader title="Проверьте запись" backHref="/services" />
         <div className="mt-4 px-5">
-          <div className="card text-center">
-            <p className="text-sm font-semibold text-ink">
-              Это время уже недоступно
-            </p>
-            <p className="mt-1 text-xs leading-5 text-stone-500">
-              {loadError}
-            </p>
-            <Link
-              href={
-                serviceId
-                  ? `/booking?serviceId=${serviceId}`
-                  : "/services"
+          <div className="card">
+            <StateCard
+              kind={loadErrorCode === "UNAUTHORIZED" ? "offline" : "calendar"}
+              title={loadErrorCode === "UNAUTHORIZED" ? "Нужен вход" : "Это время уже недоступно"}
+              text={loadError}
+              action={
+                <div className="space-y-2.5">
+                  <Link
+                    href={serviceId ? `/booking?serviceId=${serviceId}` : "/services"}
+                    className="btn-primary"
+                  >
+                    Выбрать другое время
+                  </Link>
+                  {loadErrorCode === "UNAUTHORIZED" && (
+                    <a href="/api/demo/login?next=/" className="btn-secondary w-full">
+                      Войти как демо-клиент
+                    </a>
+                  )}
+                </div>
               }
-              className="btn-primary mt-4"
-            >
-              Выбрать другое время
-            </Link>
-            {loadErrorCode === "UNAUTHORIZED" && (
-              <a
-                href="/api/demo/login?next=/"
-                className="mt-2 block text-xs font-semibold text-rose-600"
-              >
-                Войти как демо-клиент
-              </a>
-            )}
+            />
           </div>
         </div>
       </div>
@@ -340,16 +338,19 @@ function ConfirmFlow() {
 
       {submitError && (
         <div className="mt-4 px-5">
-          <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">
-            {submitError}
-            {submitError.includes("заняли") && (
-              <Link
-                href={`/booking?serviceId=${context.service.id}`}
-                className="mt-1 block font-semibold underline"
-              >
-                Выбрать другое время
-              </Link>
-            )}
+          <div className="animate-scale-in flex items-start gap-3 rounded-2xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200/60">
+            <CircleAlert size={18} className="mt-px shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="leading-snug">{submitError}</p>
+              {submitError.includes("заняли") && (
+                <Link
+                  href={`/booking?serviceId=${context.service.id}`}
+                  className="mt-1.5 inline-block font-semibold text-brand-dark underline underline-offset-4"
+                >
+                  Выбрать другое время
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       )}

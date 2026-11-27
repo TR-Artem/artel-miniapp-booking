@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Clock, Sparkles, UserRound } from "lucide-react";
+import { ChevronRight, Clock, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import type { AvailabilityResponse, MastersResponse } from "@/lib/types";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
 import { StepProgress } from "@/components/StepProgress";
+import { StateCard } from "@/components/ui/StateCard";
 
 const AVATAR_TONES = [
   "from-rose-300 to-brand",
@@ -118,7 +119,13 @@ function BookingFlow() {
     return (
       <div className="px-5 pt-5">
         <PageHeader title="Запись" backHref="/services" />
-        <div className="card mt-4 text-sm text-rose-600">{error || "Что-то пошло не так"}</div>
+        <div className="card mt-4">
+          <StateCard kind="error" compact title="Запись временно недоступна" text={error || "Попробуйте ещё раз чуть позже."} action={
+            <button type="button" className="btn-secondary w-full" onClick={() => window.location.reload()}>
+              Обновить
+            </button>
+          } />
+        </div>
       </div>
     );
   }
@@ -201,11 +208,14 @@ function BookingFlow() {
           </div>
         </div>
       ) : !hasAnySlots ? (
-        <div className="animate-scale-in mt-6 px-5">
-          <div className="card text-center">
-            <UserRound size={26} className="mx-auto text-rose-200" />
-            <p className="mt-2 font-serif text-base font-semibold text-ink">Свободного времени нет</p>
-            <p className="mt-1 text-xs text-stone-500">Попробуйте выбрать другого мастера</p>
+        <div className="mt-6 px-5">
+          <div className="card">
+            <StateCard
+              kind="calendar"
+              compact
+              title="Свободного времени нет"
+              text="Попробуйте выбрать другого мастера или дату позже."
+            />
           </div>
         </div>
       ) : (

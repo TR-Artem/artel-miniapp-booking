@@ -195,6 +195,39 @@ select {
   }
 }
 
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-center {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
@@ -243,6 +276,18 @@ select {
 .animate-bar {
   transform-origin: left;
   animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.animate-sheet-center {
+  animation: sheet-center 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.animate-toast-in {
+  animation: toast-in 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 .check-draw {
