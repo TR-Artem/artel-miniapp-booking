@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Salon {
+  id       String    @id @default(cuid())
+  name     String
+  city     String
+  address  String
+  timezone String    @default("Europe/Moscow")
+  services Service[]
+  masters  Master[]
+}
+
+model Service {
+  id           String          @id @default(cuid())
+  salonId      String
+  category     String
+  name         String
+  description  String?
+  priceKopecks Int
+  durationMin  Int
+  isActive     Boolean         @default(true)
+  salon        Salon           @relation(fields: [salonId], references: [id])
+  masters      MasterService[]
+  bookings     Booking[]
+
+  @@index([salonId, category])
+}
+
+model Master {
+  id             String          @id @default(cuid())
+  salonId        String
+  name           String
+  specialization String
+  photoUrl       String?
+  isActive       Boolean         @default(true)
+  salon          Salon           @relation(fields: [salonId], references: [id])
+  services       MasterService[]
+  schedules      WorkSchedule[]
+  timeOffs       TimeOff[]
+  slots          BookingSlot[]
+  bookings       Booking[]
+}
+
+model MasterService {
+  masterId  String
+  serviceId String
+  master    Master  @relation(fields: [masterId], references: [id])
+  service   Service @relation(fields: [serviceId], references: [id])
+
+  @@id([masterId, serviceId])
+}
+
+model WorkSchedule {
+  id       String @id @default(cuid())
+  masterId String
+  weekday  Int
+  startMin Int
+  endMin   Int
+  master   Master @relation(fields: [masterId], references: [id])
+
+  @@unique([masterId, weekday, startMin])
+}
+
+model TimeOff {
+  id       String   @id @default(cuid())
+  masterId String
+  date     DateTime @db.Date
+  startMin Int
+  endMin   Int
+  master   Master   @relation(fields: [masterId], references: [id])
+
+  @@index([masterId, date])
+}
+
+model Client {
+  id           String             @id @default(cuid())
+  telegramId   BigInt             @unique
+  firstName    String
+  phone        String?
+  bonusBalance Int                @default(0)
+  createdAt    DateTime           @default(now())
+  bookings     Booking[]
+  bonusTx      BonusTransaction[]
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  clientId       String
+  masterId       String
+  serviceId      String
+  startAt        DateTime
+  endAt          DateTime
+  status         BookingStatus @default(CONFIRMED)
+  priceKopecks   Int
+  bonusUsed      Int           @default(0)
+  bonusEarned    Int           @default(0)
+  clientName     String
+  clientPhone    String
+  reminderSentAt DateTime?
+  createdAt      DateTime      @default(now())
+  cancelledAt    DateTime?
+  client         Client        @relation(fields: [clientId], references: [id])
+  master         Master        @relation(fields: [masterId], references: [id])
+  service        Service       @relation(fields: [serviceId], references: [id])
+  slots          BookingSlot[]
+
+  @@index([clientId, startAt])
+  @@index([masterId, startAt])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED_BY_CLIENT
+  CANCELLED_BY_ADMIN
+  COMPLETED
+  NO_SHOW
+}
+
+model BookingSlot {
+  id        String  @id @default(cuid())
+  masterId  String
+  startAt   DateTime
+  bookingId String
+  master    Master  @relation(fields: [masterId], references: [id])
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([masterId, startAt])
+  @@index([bookingId])
+}
+
+model BonusTransaction {
+  id        String      @id @default(cuid())
+  clientId  String
+  bookingId String?
+  amount    Int
+  type      BonusTxType
+  createdAt DateTime    @default(now())
+  client    Client      @relation(fields: [clientId], references: [id])
+
+  @@index([clientId, createdAt])
+}
+
+enum BonusTxType {
+  EARN
+  SPEND
+  REFUND
+}

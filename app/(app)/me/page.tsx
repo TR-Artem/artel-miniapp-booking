@@ -1,0 +1,276 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  CalendarX2,
+  Gift,
+  LogIn,
+  Minus,
+  Plus,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
+import { apiFetch, ApiClientError } from "@/lib/api-client";
+import type { Booking, MeResponse } from "@/lib/types";
+import { formatDateShort, formatTime } from "@/lib/format";
+import { BONUS_LABELS } from "@/lib/labels";
+import { PageHeader } from "@/components/PageHeader";
+import { BookingCard } from "@/components/BookingCard";
+import { DemoBadge } from "@/components/DemoBadge";
+
+const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+export default function MePage() {
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [needAuth, setNeedAuth] = useState(false);
+  const [error, setError] = useState("");
+  const [cancellingId, setCancellingId] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const [profile, list] = await Promise.all([
+        apiFetch<MeResponse>("/api/me"),
+        apiFetch<{ bookings: Booking[] }>("/api/me/bookings"),
+      ]);
+      setMe(profile);
+      setBookings(list.bookings);
+      setError("");
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 401) {
+        setNeedAuth(true);
+      } else {
+        setError(
+          error instanceof Error ? error.message : "Не удалось загрузить записи",
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function cancelBooking(booking: Booking) {
+    if (!window.confirm("Точно отменить запись? Бонусы вернутся на счёт.")) {
+      return;
+    }
+
+    setCancellingId(booking.id);
+    setError("");
+
+    try {
+      await apiFetch(`/api/bookings/${booking.id}/cancel`, { method: "POST" });
+      window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
+      await load();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Не удалось отменить запись",
+      );
+      window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("error");
+    } finally {
+      setCancellingId("");
+    }
+  }
+
+  const now = Date.now();
+  const upcoming = bookings
+    .filter(
+      (booking) =>
+        booking.status === "CONFIRMED" &&
+        new Date(booking.startAt).getTime() > now,
+    )
+    .sort(
+      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime(),
+    );
+
+  const past = bookings
+    .filter(
+      (booking) =>
+        booking.status !== "CONFIRMED" ||
+        new Date(booking.startAt).getTime() <= now,
+    )
+    .sort(
+      (a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime(),
+    );
+
+  if (loading) {
+    return (
+      <div className="px-5 pt-5">
+        <div className="skeleton h-5 w-36" />
+        <div className="mt-4 skeleton h-24 w-full" />
+        <div className="mt-4 skeleton h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (needAuth) {
+    return (
+      <div className="pb-6">
+        <PageHeader title="Мои записи" backHref="/" />
+        <div className="mt-4 px-5">
+          <div className="card text-center">
+            <CalendarX2 size={28} className="mx-auto text-slate-300" />
+            <p className="mt-2 text-sm font-semibold text-ink">
+              Записей пока нет
+            </p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              Откройте приложение в Telegram или войдите в демо-режим.
+            </p>
+            {demoMode && (
+              <a href="/api/demo/login?next=/me" className="btn-primary mt-4">
+                <LogIn size={18} />
+                Войти как демо-клиент
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-6">
+      <PageHeader
+        title="Мои записи"
+        subtitle={me ? me.client.firstName : undefined}
+        backHref="/"
+      />
+
+      <div className="mt-2 px-5">
+        <section className="relative overflow-hidden rounded-2xl bg-ink p-5 text-white">
+          <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-emerald-400/20 blur-2xl" />
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
+              <Gift size={20} className="text-emerald-300" />
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-slate-300">
+                Бонусный счёт
+              </p>
+              <p className="text-2xl font-bold">
+                {me?.client.bonusBalance ?? 0}{" "}
+                <span className="text-sm font-medium text-slate-300">
+                  бонусов
+                </span>
+              </p>
+            </div>
+          </div>
+          <p className="relative mt-3 text-[11px] leading-4 text-slate-400">
+            1 бонус = 1 ₽. Начисляем 5% после визита, списать можно до 30%
+            стоимости.
+          </p>
+        </section>
+      </div>
+
+      {error && (
+        <div className="mt-4 px-5">
+          <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-600">
+            {error}
+          </div>
+        </div>
+      )}
+
+      <section className="mt-5 px-5">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          Предстоящие
+        </h2>
+        <div className="mt-2 space-y-2">
+          {upcoming.map((booking) => (
+            <BookingCard
+              key={booking.id}
+              booking={booking}
+              onCancel={cancelBooking}
+              cancelling={cancellingId === booking.id}
+            />
+          ))}
+          {upcoming.length === 0 && (
+            <div className="card text-center">
+              <p className="text-sm text-slate-500">Активных записей нет</p>
+              <Link
+                href="/services"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600"
+              >
+                <Sparkles size={15} />
+                Записаться
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {me && me.bonusHistory.length > 0 && (
+        <section className="mt-6 px-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            История бонусов
+          </h2>
+          <div className="mt-2 divide-y divide-slate-100 rounded-2xl bg-white px-4 ring-1 ring-slate-900/5">
+            {me.bonusHistory.slice(0, 6).map((item) => {
+              const positive = item.amount > 0;
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between py-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                        positive
+                          ? "bg-emerald-50 text-emerald-600"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {positive ? <Plus size={15} /> : <Minus size={15} />}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-ink">
+                        {BONUS_LABELS[item.type]}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {formatDateShort(item.createdAt)},{" "}
+                        {formatTime(item.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-sm font-bold ${
+                      positive ? "text-emerald-600" : "text-slate-500"
+                    }`}
+                  >
+                    {positive ? "+" : ""}
+                    {item.amount}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {past.length > 0 && (
+        <section className="mt-6 px-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            История записей
+          </h2>
+          <div className="mt-2 space-y-2">
+            {past.slice(0, 6).map((booking) => (
+              <BookingCard key={booking.id} booking={booking} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="px-5">
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+          <RotateCcw size={12} />
+          Отмена — не позднее чем за 3 часа
+        </div>
+        <DemoBadge />
+      </div>
+    </div>
+  );
+}
