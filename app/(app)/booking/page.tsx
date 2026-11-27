@@ -2,14 +2,42 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Clock, UserRound } from "lucide-react";
+import { ChevronRight, Clock, Sparkles, UserRound } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
-import type {
-  AvailabilityResponse,
-  MastersResponse,
-} from "@/lib/types";
+import type { AvailabilityResponse, MastersResponse } from "@/lib/types";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
+import { StepProgress } from "@/components/StepProgress";
+
+const AVATAR_TONES = [
+  "from-rose-300 to-brand",
+  "from-amber-200 to-gold",
+  "from-violet-300 to-fuchsia-500",
+  "from-sky-200 to-indigo-400",
+];
+
+function Skeleton() {
+  return (
+    <div className="space-y-5 px-5 pt-5">
+      <div className="skeleton h-20 w-full" />
+      <div className="flex gap-3">
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="skeleton h-32 w-28 shrink-0" />
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className="skeleton h-16 w-16 shrink-0" />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div key={item} className="skeleton h-12 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function BookingFlow() {
   const router = useRouter();
@@ -18,14 +46,9 @@ function BookingFlow() {
 
   const [data, setData] = useState<MastersResponse | null>(null);
   const [masterId, setMasterId] = useState("");
-  const [availability, setAvailability] = useState<AvailabilityResponse | null>(
-    null,
-  );
+  const [availability, setAvailability] = useState<AvailabilityResponse | null>(null);
   const [selectedDate, setSelectedDate] = useState("");
-  const [selectedSlot, setSelectedSlot] = useState<{
-    startAt: string;
-    label: string;
-  } | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<{ startAt: string; label: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -63,9 +86,7 @@ function BookingFlow() {
     setSlotsLoading(true);
     setSelectedSlot(null);
 
-    apiFetch<AvailabilityResponse>(
-      `/api/slots?masterId=${masterId}&serviceId=${serviceId}`,
-    )
+    apiFetch<AvailabilityResponse>(`/api/slots?masterId=${masterId}&serviceId=${serviceId}`)
       .then((response) => {
         if (cancelled) return;
         setAvailability(response);
@@ -91,86 +112,72 @@ function BookingFlow() {
 
   const hasAnySlots = availability?.days.some((day) => day.slots.length > 0);
 
-  if (loading) {
-    return (
-      <div className="px-5 pt-5">
-        <div className="skeleton h-5 w-40" />
-        <div className="mt-4 skeleton h-20 w-full" />
-        <div className="mt-4 flex gap-2">
-          {[0, 1, 2].map((item) => (
-            <div key={item} className="skeleton h-16 w-24" />
-          ))}
-        </div>
-        <div className="mt-6 skeleton h-40 w-full" />
-      </div>
-    );
-  }
+  if (loading) return <Skeleton />;
 
   if (error || !data) {
     return (
       <div className="px-5 pt-5">
         <PageHeader title="Запись" backHref="/services" />
-        <div className="card mt-4 text-sm text-rose-600">
-          {error || "Что-то пошло не так"}
-        </div>
+        <div className="card mt-4 text-sm text-rose-600">{error || "Что-то пошло не так"}</div>
       </div>
     );
   }
 
   return (
-    <div className="pb-6">
-      <PageHeader
-        title="К кому и когда?"
-        subtitle={data.service.name}
-        backHref="/services"
-      />
+    <div className="pb-8">
+      <div className="animate-fade-up pt-2">
+        <PageHeader title="К кому и когда?" subtitle={data.service.name} backHref="/services" />
+      </div>
 
-      <div className="mt-2 px-5">
-        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-900/5">
+      <div className="mt-4">
+        <StepProgress current={2} />
+      </div>
+
+      <div className="animate-fade-up mt-5 px-5" style={{ animationDelay: "0.05s" }}>
+        <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blush to-white p-4 ring-1 ring-rose-950/5">
           <div>
-            <p className="text-sm font-bold text-ink">{data.service.name}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+            <p className="font-serif text-[16px] font-semibold text-ink">{data.service.name}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-500">
               <Clock size={12} />
               {formatDuration(data.service.durationMin)}
             </p>
           </div>
-          <p className="text-sm font-bold text-ink">
+          <p className="font-serif text-lg font-semibold text-brand-dark">
             {formatPrice(data.service.priceKopecks)}
           </p>
         </div>
       </div>
 
-      <section className="mt-5">
-        <h2 className="px-5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-          Мастер
-        </h2>
-        <div className="mt-2 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {data.masters.map((master) => {
+      <section className="animate-fade-up mt-6" style={{ animationDelay: "0.1s" }}>
+        <h2 className="label px-5">Мастер</h2>
+        <div className="mt-2.5 flex gap-3 overflow-x-auto px-5 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {data.masters.map((master, index) => {
             const active = master.id === masterId;
             return (
               <button
                 key={master.id}
                 type="button"
                 onClick={() => setMasterId(master.id)}
-                className={`flex w-[8.5rem] shrink-0 flex-col items-center rounded-2xl border p-3 text-center transition ${
+                className={`press flex w-[7.75rem] shrink-0 flex-col items-center rounded-3xl border p-3.5 text-center transition-all duration-300 ${
                   active
-                    ? "border-brand bg-emerald-50/60"
-                    : "border-slate-200 bg-white"
+                    ? "border-brand bg-white shadow-[0_12px_24px_-12px_rgba(184,69,110,0.45)]"
+                    : "border-transparent bg-white/70 ring-1 ring-rose-950/5"
                 }`}
               >
                 <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${
-                    active
-                      ? "bg-brand text-white"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
+                  className={`relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-lg font-semibold text-white transition-transform duration-500 ${
+                    AVATAR_TONES[index % AVATAR_TONES.length]
+                  } ${active ? "scale-105" : ""}`}
                 >
                   {master.name.slice(0, 1)}
+                  {active && (
+                    <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 animate-scale-in items-center justify-center rounded-full bg-white text-[10px] text-brand">
+                      ✓
+                    </span>
+                  )}
                 </span>
-                <span className="mt-2 text-sm font-semibold text-ink">
-                  {master.name}
-                </span>
-                <span className="mt-0.5 line-clamp-2 text-[10px] leading-3 text-slate-400">
+                <span className="mt-2.5 text-sm font-semibold text-ink">{master.name}</span>
+                <span className="mt-0.5 line-clamp-2 text-[10px] leading-3 text-stone-500">
                   {master.specialization}
                 </span>
               </button>
@@ -180,38 +187,32 @@ function BookingFlow() {
       </section>
 
       {slotsLoading ? (
-        <div className="mt-5 px-5">
+        <div className="mt-6 space-y-3 px-5">
           <div className="skeleton h-3 w-24" />
-          <div className="mt-2 flex gap-2">
+          <div className="flex gap-2">
             {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="skeleton h-14 w-16" />
+              <div key={item} className="skeleton h-16 w-16 shrink-0" />
             ))}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {[0, 1, 2, 3, 4, 5].map((item) => (
-              <div key={item} className="skeleton h-11 w-full" />
+              <div key={item} className="skeleton h-12 w-full" />
             ))}
           </div>
         </div>
       ) : !hasAnySlots ? (
-        <div className="mt-6 px-5">
+        <div className="animate-scale-in mt-6 px-5">
           <div className="card text-center">
-            <UserRound size={24} className="mx-auto text-slate-300" />
-            <p className="mt-2 text-sm font-semibold text-ink">
-              Свободного времени нет
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Попробуйте выбрать другого мастера
-            </p>
+            <UserRound size={26} className="mx-auto text-rose-200" />
+            <p className="mt-2 font-serif text-base font-semibold text-ink">Свободного времени нет</p>
+            <p className="mt-1 text-xs text-stone-500">Попробуйте выбрать другого мастера</p>
           </div>
         </div>
       ) : (
         <>
-          <section className="mt-5">
-            <h2 className="px-5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Дата
-            </h2>
-            <div className="mt-2 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <section className="animate-fade-up mt-6" style={{ animationDelay: "0.15s" }}>
+            <h2 className="label px-5">Дата</h2>
+            <div className="mt-2.5 flex gap-2 overflow-x-auto px-5 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {availability?.days.map((day) => {
                 const active = day.date === selectedDate;
                 const empty = day.slots.length === 0;
@@ -225,43 +226,40 @@ function BookingFlow() {
                       setSelectedDate(day.date);
                       setSelectedSlot(null);
                     }}
-                    className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl border text-center transition ${
+                    className={`press flex h-[4.25rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl transition-all duration-300 ${
                       active
-                        ? "border-brand bg-brand text-white"
+                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
                         : empty
-                          ? "border-slate-100 bg-slate-50 text-slate-300"
-                          : "border-slate-200 bg-white text-slate-600"
+                          ? "bg-stone-100/60 text-stone-300"
+                          : "bg-white text-stone-600 ring-1 ring-rose-950/5"
                     }`}
                   >
-                    <span className="text-[10px] font-medium uppercase">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
                       {weekday}
                     </span>
-                    <span className="mt-0.5 text-[11px] font-bold">
-                      {datePart}
-                    </span>
+                    <span className="mt-1 font-serif text-[13px] font-semibold">{datePart}</span>
                   </button>
                 );
               })}
             </div>
           </section>
 
-          <section className="mt-5 px-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Время
-            </h2>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {activeDay?.slots.map((slot) => {
+          <section className="mt-6 px-5">
+            <h2 className="label">Время</h2>
+            <div key={selectedDate} className="mt-2.5 grid grid-cols-3 gap-2">
+              {activeDay?.slots.map((slot, index) => {
                 const active = selectedSlot?.startAt === slot.startAt;
                 return (
                   <button
                     key={slot.startAt}
                     type="button"
                     onClick={() => setSelectedSlot(slot)}
-                    className={`h-11 rounded-xl border text-sm font-semibold transition ${
+                    className={`press h-12 animate-scale-in rounded-2xl text-sm font-semibold transition-all duration-300 ${
                       active
-                        ? "border-brand bg-brand text-white"
-                        : "border-slate-200 bg-white text-slate-700"
+                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                        : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
                     }`}
+                    style={{ animationDelay: `${Math.min(index, 12) * 0.025}s` }}
                   >
                     {slot.label}
                   </button>
@@ -269,7 +267,7 @@ function BookingFlow() {
               })}
             </div>
             {activeDay && activeDay.slots.length === 0 && (
-              <p className="mt-3 rounded-xl bg-slate-100 p-3 text-center text-xs text-slate-500">
+              <p className="mt-3 rounded-2xl bg-stone-100/70 p-3 text-center text-xs text-stone-500">
                 На этот день свободного времени нет
               </p>
             )}
@@ -277,26 +275,22 @@ function BookingFlow() {
         </>
       )}
 
-      <div className="mt-6 px-5">
+      <div className="mt-7 px-5">
         <button
           type="button"
           disabled={!selectedSlot || !masterId}
           onClick={() => {
             if (!selectedSlot) return;
             router.push(
-              `/confirm?serviceId=${serviceId}&masterId=${masterId}&startAt=${encodeURIComponent(
-                selectedSlot.startAt,
-              )}`,
+              `/confirm?serviceId=${serviceId}&masterId=${masterId}&startAt=${encodeURIComponent(selectedSlot.startAt)}`,
             );
           }}
           className="btn-primary"
         >
-          Продолжить
+          <Sparkles size={18} />
+          {selectedSlot ? `Продолжить · ${selectedSlot.label}` : "Выберите время"}
           <ChevronRight size={18} />
         </button>
-        <p className="mt-2 text-center text-[11px] text-slate-400">
-          Свободные слоты на 14 дней вперёд
-        </p>
       </div>
     </div>
   );
@@ -304,14 +298,7 @@ function BookingFlow() {
 
 export default function BookingPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="px-5 pt-5">
-          <div className="skeleton h-5 w-40" />
-          <div className="mt-4 skeleton h-20 w-full" />
-        </div>
-      }
-    >
+    <Suspense fallback={<Skeleton />}>
       <BookingFlow />
     </Suspense>
   );

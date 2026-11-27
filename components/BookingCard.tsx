@@ -19,10 +19,10 @@ export function BookingCard({
     booking.status === "CONFIRMED" && startsInMs > 3 * 60 * 60 * 1000;
 
   return (
-    <article className="card">
+    <article className="card animate-fade-up press">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-400">
+          <p className="text-xs font-medium text-stone-400">
             {booking.salon.name}
           </p>
           <h3 className="mt-0.5 text-base font-bold text-ink">
@@ -36,31 +36,31 @@ export function BookingCard({
         </span>
       </div>
 
-      <div className="mt-3 space-y-1.5 text-sm text-slate-600">
+      <div className="mt-3 space-y-1.5 text-sm text-stone-600">
         <p className="flex items-center gap-2">
-          <CalendarDays size={15} className="text-slate-400" />
+          <CalendarDays size={15} className="text-stone-400" />
           {formatDateLong(booking.startAt)}
         </p>
         <p className="flex items-center gap-2">
-          <Clock size={15} className="text-slate-400" />
+          <Clock size={15} className="text-stone-400" />
           {formatTime(booking.startAt)} ·{" "}
           {formatDuration(booking.service.durationMin)}
         </p>
         <p className="flex items-center gap-2">
-          <Scissors size={15} className="text-slate-400" />
+          <Scissors size={15} className="text-stone-400" />
           {booking.master.name}
         </p>
         <p className="flex items-center gap-2">
-          <MapPin size={15} className="text-slate-400" />
+          <MapPin size={15} className="text-stone-400" />
           {booking.salon.address}
         </p>
       </div>
 
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="mt-3 flex items-center justify-between border-t border-stone-100 pt-3">
         <p className="text-sm font-semibold text-ink">
           {formatPrice(booking.priceKopecks)}
           {booking.bonusUsed > 0 && (
-            <span className="ml-1 text-xs font-medium text-emerald-600">
+            <span className="ml-1 text-xs font-medium text-rose-600">
               · бонусы −{booking.bonusUsed} ₽
             </span>
           )}
@@ -72,12 +72,12 @@ export function BookingCard({
               type="button"
               onClick={() => onCancel(booking)}
               disabled={!canCancel || cancelling}
-              className="text-xs font-semibold text-rose-500 disabled:text-slate-300"
+              className="text-xs font-semibold text-rose-500 disabled:text-stone-300"
             >
               {cancelling ? "Отменяем..." : "Отменить"}
             </button>
             {!canCancel && (
-              <p className="mt-0.5 text-[10px] text-slate-400">
+              <p className="mt-0.5 text-[10px] text-stone-400">
                 Позже чем за 3 часа
               </p>
             )}

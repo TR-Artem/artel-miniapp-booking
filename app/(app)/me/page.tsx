@@ -114,11 +114,11 @@ export default function MePage() {
         <PageHeader title="Мои записи" backHref="/" />
         <div className="mt-4 px-5">
           <div className="card text-center">
-            <CalendarX2 size={28} className="mx-auto text-slate-300" />
+            <CalendarX2 size={28} className="mx-auto text-stone-300" />
             <p className="mt-2 text-sm font-semibold text-ink">
               Записей пока нет
             </p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-stone-500">
               Откройте приложение в Telegram или войдите в демо-режим.
             </p>
             {demoMode && (
@@ -142,25 +142,25 @@ export default function MePage() {
       />
 
       <div className="mt-2 px-5">
-        <section className="relative overflow-hidden rounded-2xl bg-ink p-5 text-white">
-          <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-emerald-400/20 blur-2xl" />
+        <section className="animate-fade-up relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3a2340] to-[#1f1422] p-5 text-white shadow-[0_20px_40px_-16px_rgba(43,27,46,0.6)]">
+          <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-rose-400/20 blur-2xl" />
           <div className="relative flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-              <Gift size={20} className="text-emerald-300" />
+              <Gift size={20} className="text-rose-300" />
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-slate-300">
+              <p className="text-[11px] uppercase tracking-wide text-stone-300">
                 Бонусный счёт
               </p>
               <p className="text-2xl font-bold">
                 {me?.client.bonusBalance ?? 0}{" "}
-                <span className="text-sm font-medium text-slate-300">
+                <span className="text-sm font-medium text-stone-300">
                   бонусов
                 </span>
               </p>
             </div>
           </div>
-          <p className="relative mt-3 text-[11px] leading-4 text-slate-400">
+          <p className="relative mt-3 text-[11px] leading-4 text-stone-400">
             1 бонус = 1 ₽. Начисляем 5% после визита, списать можно до 30%
             стоимости.
           </p>
@@ -176,7 +176,7 @@ export default function MePage() {
       )}
 
       <section className="mt-5 px-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
           Предстоящие
         </h2>
         <div className="mt-2 space-y-2">
@@ -190,10 +190,10 @@ export default function MePage() {
           ))}
           {upcoming.length === 0 && (
             <div className="card text-center">
-              <p className="text-sm text-slate-500">Активных записей нет</p>
+              <p className="text-sm text-stone-500">Активных записей нет</p>
               <Link
                 href="/services"
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600"
               >
                 <Sparkles size={15} />
                 Записаться
@@ -205,10 +205,10 @@ export default function MePage() {
 
       {me && me.bonusHistory.length > 0 && (
         <section className="mt-6 px-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
             История бонусов
           </h2>
-          <div className="mt-2 divide-y divide-slate-100 rounded-2xl bg-white px-4 ring-1 ring-slate-900/5">
+          <div className="mt-2 divide-y divide-stone-100 rounded-2xl bg-white px-4 ring-1 ring-stone-900/5">
             {me.bonusHistory.slice(0, 6).map((item) => {
               const positive = item.amount > 0;
               return (
@@ -220,8 +220,8 @@ export default function MePage() {
                     <span
                       className={`flex h-8 w-8 items-center justify-center rounded-full ${
                         positive
-                          ? "bg-emerald-50 text-emerald-600"
-                          : "bg-slate-100 text-slate-500"
+                          ? "bg-rose-50 text-rose-600"
+                          : "bg-stone-100 text-stone-500"
                       }`}
                     >
                       {positive ? <Plus size={15} /> : <Minus size={15} />}
@@ -230,7 +230,7 @@ export default function MePage() {
                       <p className="text-sm font-medium text-ink">
                         {BONUS_LABELS[item.type]}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-stone-400">
                         {formatDateShort(item.createdAt)},{" "}
                         {formatTime(item.createdAt)}
                       </p>
@@ -238,7 +238,7 @@ export default function MePage() {
                   </div>
                   <span
                     className={`text-sm font-bold ${
-                      positive ? "text-emerald-600" : "text-slate-500"
+                      positive ? "text-rose-600" : "text-stone-500"
                     }`}
                   >
                     {positive ? "+" : ""}
@@ -253,7 +253,7 @@ export default function MePage() {
 
       {past.length > 0 && (
         <section className="mt-6 px-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
             История записей
           </h2>
           <div className="mt-2 space-y-2">
@@ -265,7 +265,7 @@ export default function MePage() {
       )}
 
       <div className="px-5">
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-stone-400">
           <RotateCcw size={12} />
           Отмена — не позднее чем за 3 часа
         </div>

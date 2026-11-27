@@ -19,19 +19,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     webApp.ready();
     webApp.expand();
     if (webApp.isVersionAtLeast?.("6.1")) {
-      webApp.setHeaderColor?.("#f8fafc");
-      webApp.setBackgroundColor?.("#eef2f7");
+      webApp.setHeaderColor?.("#fdf8f6");
+      webApp.setBackgroundColor?.("#fdf8f6");
     }
   }, []);
 
   const hideNav = pathname === "/confirm";
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-surface sm:my-6 sm:min-h-[calc(100dvh-3rem)] sm:overflow-hidden sm:rounded-[28px] sm:shadow-2xl sm:shadow-slate-900/10 sm:ring-1 sm:ring-slate-900/5">
-      <main className="flex-1">{children}</main>
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-surface sm:my-6 sm:min-h-[calc(100dvh-3rem)] sm:rounded-[32px] sm:shadow-2xl sm:shadow-rose-950/15 sm:ring-1 sm:ring-rose-950/5">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+        <span className="animate-drift absolute -right-24 -top-24 h-72 w-72 rounded-full bg-blush blur-3xl" />
+        <span
+          className="animate-drift absolute -left-28 top-1/3 h-64 w-64 rounded-full bg-amber-100/70 blur-3xl"
+          style={{ animationDelay: "-5s" }}
+        />
+      </div>
+
+      <main className="relative flex-1">{children}</main>
 
       {!hideNav && (
-        <nav className="sticky bottom-0 z-40 border-t border-slate-200/70 bg-white/85 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur-xl">
+        <nav className="sticky bottom-0 z-40 border-t border-rose-950/5 bg-white/80 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur-xl">
           <ul className="grid grid-cols-2 gap-1">
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
@@ -41,13 +49,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition ${
+                    className={`flex h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-all duration-300 ${
                       active
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "text-slate-400 hover:text-slate-600"
+                        ? "bg-blush text-brand-dark"
+                        : "text-stone-400 hover:text-stone-600"
                     }`}
                   >
-                    <Icon size={20} strokeWidth={active ? 2.4 : 2} />
+                    <Icon
+                      size={20}
+                      strokeWidth={active ? 2.4 : 2}
+                      className={`transition-transform duration-300 ${active ? "scale-110" : ""}`}
+                    />
                     {item.label}
                   </Link>
                 </li>

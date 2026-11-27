@@ -9,10 +9,10 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
 };
 
 export const STATUS_STYLES: Record<BookingStatus, string> = {
-  CONFIRMED: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
-  CANCELLED_BY_CLIENT: "bg-slate-100 text-slate-500 ring-slate-500/10",
+  CONFIRMED: "bg-rose-50 text-rose-700 ring-rose-600/10",
+  CANCELLED_BY_CLIENT: "bg-stone-100 text-stone-500 ring-stone-500/10",
   CANCELLED_BY_ADMIN: "bg-rose-50 text-rose-600 ring-rose-600/10",
-  COMPLETED: "bg-sky-50 text-sky-700 ring-sky-600/10",
+  COMPLETED: "bg-violet-50 text-violet-700 ring-violet-600/10",
   NO_SHOW: "bg-amber-50 text-amber-700 ring-amber-600/10",
 };
 

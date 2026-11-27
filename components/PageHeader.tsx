@@ -13,23 +13,21 @@ export function PageHeader({
   backHref?: string;
 }) {
   return (
-    <header className="flex items-center gap-3 px-5 pb-2 pt-5">
+    <header className="flex items-center gap-3 px-5 pb-1 pt-4">
       {backHref && (
         <Link
           href={backHref}
           aria-label="Назад"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-900/5 transition active:scale-95"
+          className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-stone-600 shadow-[0_4px_12px_-6px_rgba(43,27,46,0.2)] ring-1 ring-rose-950/5"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={18} />
         </Link>
       )}
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-bold tracking-tight text-ink">
+        <h1 className="truncate font-serif text-[22px] font-semibold tracking-tight text-ink">
           {title}
         </h1>
-        {subtitle && (
-          <p className="truncate text-sm text-slate-500">{subtitle}</p>
-        )}
+        {subtitle && <p className="truncate text-sm text-stone-500">{subtitle}</p>}
       </div>
     </header>
   );

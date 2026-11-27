@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   CalendarDays,
-  CheckCircle2,
   Clock,
   Gift,
   MapPin,
@@ -23,6 +22,7 @@ import {
 } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { PageHeader } from "@/components/PageHeader";
+import { StepProgress } from "@/components/StepProgress";
 
 function ConfirmFlow() {
   const searchParams = useSearchParams();
@@ -141,7 +141,7 @@ function ConfirmFlow() {
             <p className="text-sm font-semibold text-ink">
               Это время уже недоступно
             </p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-stone-500">
               {loadError}
             </p>
             <Link
@@ -157,7 +157,7 @@ function ConfirmFlow() {
             {loadErrorCode === "UNAUTHORIZED" && (
               <a
                 href="/api/demo/login?next=/"
-                className="mt-2 block text-xs font-semibold text-emerald-600"
+                className="mt-2 block text-xs font-semibold text-rose-600"
               >
                 Войти как демо-клиент
               </a>
@@ -170,35 +170,43 @@ function ConfirmFlow() {
 
   if (success) {
     return (
-      <div className="px-5 pb-8 pt-10">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
-          <CheckCircle2 size={34} className="text-emerald-500" />
+      <div className="relative overflow-hidden px-5 pb-8 pt-12">
+        <span className="pointer-events-none absolute -top-10 left-1/2 h-64 w-64 -translate-x-1/2 animate-drift rounded-full bg-blush blur-3xl" />
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+          <span className="ring-burst absolute inset-0 rounded-full bg-brand/25" />
+          <span className="animate-scale-in relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-dark shadow-[0_16px_32px_-10px_rgba(184,69,110,0.7)]">
+            <svg viewBox="0 0 48 48" className="h-10 w-10" fill="none" stroke="white" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 25 L21 33 L36 16" className="check-draw" />
+            </svg>
+          </span>
+          <Sparkles size={16} className="absolute -right-1 top-1 animate-twinkle text-gold" />
+          <Sparkles size={12} className="absolute -left-1 bottom-2 animate-twinkle text-gold" style={{ animationDelay: "1s" }} />
         </div>
-        <h1 className="mt-4 text-center text-2xl font-bold text-ink">
-          Готово!
+
+        <h1 className="animate-fade-up relative mt-6 text-center font-serif text-[28px] font-semibold text-ink" style={{ animationDelay: "0.5s" }}>
+          Вы записаны
         </h1>
-        <p className="mt-1 text-center text-sm text-slate-500">
-          Ваша запись: {formatDateLong(context.startAt)} в{" "}
-          {formatTime(context.startAt)}
+        <p className="animate-fade-up relative mt-1.5 text-center text-sm text-stone-500" style={{ animationDelay: "0.6s" }}>
+          Ждём вас {formatDateLong(context.startAt)}, в {formatTime(context.startAt)}
         </p>
 
-        <div className="card mt-6 space-y-2 text-sm text-slate-600">
+        <div className="animate-fade-up card relative mt-7 space-y-3 text-sm text-stone-600" style={{ animationDelay: "0.7s" }}>
           <p className="flex items-center gap-2">
-            <Scissors size={16} className="text-slate-400" />
+            <Scissors size={16} className="text-stone-400" />
             {context.service.name} · {context.master.name}
           </p>
           <p className="flex items-center gap-2">
-            <MapPin size={16} className="text-slate-400" />
+            <MapPin size={16} className="text-stone-400" />
             {context.salon.name}, {context.salon.address}
           </p>
           <p className="flex items-center gap-2">
-            <Gift size={16} className="text-emerald-500" />
+            <Gift size={16} className="text-rose-500" />
             После визита начислим {earned}{" "}
             {plural(earned, "бонус", "бонуса", "бонусов")}
           </p>
         </div>
 
-        <div className="mt-6 space-y-2">
+        <div className="animate-fade-up relative mt-6 space-y-2.5" style={{ animationDelay: "0.8s" }}>
           <Link href="/me" className="btn-primary">
             Мои записи
           </Link>
@@ -217,6 +225,9 @@ function ConfirmFlow() {
         subtitle={context.salon.name}
         backHref={`/booking?serviceId=${context.service.id}`}
       />
+      <div className="mt-4">
+        <StepProgress current={3} />
+      </div>
 
       <div className="mt-2 px-5">
         <div className="card space-y-2.5">
@@ -228,21 +239,21 @@ function ConfirmFlow() {
               {formatPrice(context.service.priceKopecks)}
             </p>
           </div>
-          <p className="flex items-center gap-2 text-sm text-slate-600">
-            <Scissors size={15} className="text-slate-400" />
+          <p className="flex items-center gap-2 text-sm text-stone-600">
+            <Scissors size={15} className="text-stone-400" />
             {context.master.name} · {context.master.specialization}
           </p>
-          <p className="flex items-center gap-2 text-sm text-slate-600">
-            <CalendarDays size={15} className="text-slate-400" />
+          <p className="flex items-center gap-2 text-sm text-stone-600">
+            <CalendarDays size={15} className="text-stone-400" />
             {formatDateLong(context.startAt)}
           </p>
-          <p className="flex items-center gap-2 text-sm text-slate-600">
-            <Clock size={15} className="text-slate-400" />
+          <p className="flex items-center gap-2 text-sm text-stone-600">
+            <Clock size={15} className="text-stone-400" />
             {formatTime(context.startAt)} ·{" "}
             {formatDuration(context.service.durationMin)}
           </p>
-          <p className="flex items-center gap-2 text-sm text-slate-600">
-            <MapPin size={15} className="text-slate-400" />
+          <p className="flex items-center gap-2 text-sm text-stone-600">
+            <MapPin size={15} className="text-stone-400" />
             {context.salon.address}
           </p>
         </div>
@@ -285,7 +296,7 @@ function ConfirmFlow() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-ink">Бонусы</p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-stone-400">
                 Доступно {context.bonusBalance} · можно списать{" "}
                 {context.maxBonus} ₽
               </p>
@@ -295,7 +306,7 @@ function ConfirmFlow() {
               disabled={context.maxBonus <= 0}
               onClick={() => setBonusOn((value) => !value)}
               className={`relative h-7 w-12 rounded-full transition ${
-                bonusOn ? "bg-brand" : "bg-slate-200"
+                bonusOn ? "bg-brand" : "bg-stone-200"
               } disabled:opacity-40`}
               aria-pressed={bonusOn}
               aria-label="Списать бонусы"
@@ -308,13 +319,13 @@ function ConfirmFlow() {
             </button>
           </div>
 
-          <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
-            <div className="flex justify-between text-slate-500">
+          <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-sm">
+            <div className="flex justify-between text-stone-500">
               <span>Стоимость</span>
               <span>{formatPrice(context.service.priceKopecks)}</span>
             </div>
             {bonusUsed > 0 && (
-              <div className="flex justify-between text-emerald-600">
+              <div className="flex justify-between text-rose-600">
                 <span>Бонусы</span>
                 <span>−{formatPrice(bonusUsed * 100)}</span>
               </div>
@@ -359,7 +370,7 @@ function ConfirmFlow() {
             </>
           )}
         </button>
-        <p className="mt-2 text-center text-[11px] leading-4 text-slate-400">
+        <p className="mt-2 text-center text-[11px] leading-4 text-stone-400">
           Нажимая кнопку, вы соглашаетесь на обработку данных для записи
         </p>
       </div>

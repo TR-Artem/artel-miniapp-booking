@@ -2,12 +2,25 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, Droplets, Hand, Scissors, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import type { ServicesResponse } from "@/lib/types";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
 import { DemoBadge } from "@/components/DemoBadge";
+import { StepProgress } from "@/components/StepProgress";
+
+const CATEGORY_ICONS: Record<string, typeof Scissors> = {
+  Волосы: Scissors,
+  Ногти: Hand,
+  Тело: Droplets,
+};
+
+const CATEGORY_TINTS: Record<string, string> = {
+  Волосы: "from-rose-100 to-blush text-brand-dark",
+  Ногти: "from-amber-100 to-orange-50 text-amber-700",
+  Тело: "from-sky-100 to-indigo-50 text-indigo-600",
+};
 
 export default function ServicesPage() {
   const [data, setData] = useState<ServicesResponse | null>(null);
@@ -46,15 +59,19 @@ export default function ServicesPage() {
     [visibleServices],
   );
 
+  let cardIndex = 0;
+
   return (
     <div className="pb-6">
-      <PageHeader
-        title="Что делаем?"
-        subtitle="Выберите услугу"
-        backHref="/"
-      />
+      <div className="animate-fade-up pt-2">
+        <PageHeader title="Что сделаем?" subtitle="Выберите услугу" backHref="/" />
+      </div>
 
-      <div className="mt-2 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-4">
+        <StepProgress current={1} />
+      </div>
+
+      <div className="animate-fade-up mt-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {data?.salons.map((salon) => (
           <button
             key={salon.id}
@@ -67,61 +84,76 @@ export default function ServicesPage() {
         ))}
       </div>
 
-      <div className="mt-3 space-y-5 px-5">
+      <div className="mt-4 space-y-6 px-5">
         {loading &&
-          [0, 1, 2].map((item) => (
-            <div key={item} className="space-y-2">
+          [0, 1].map((item) => (
+            <div key={item} className="space-y-2.5">
               <div className="skeleton h-3 w-20" />
-              <div className="skeleton h-20 w-full" />
+              <div className="skeleton h-24 w-full" />
+              <div className="skeleton h-24 w-full" />
             </div>
           ))}
 
-        {error && (
-          <div className="card text-sm text-rose-600">{error}</div>
-        )}
+        {error && <div className="card text-sm text-rose-600">{error}</div>}
 
         {!loading &&
           !error &&
-          categories.map((category) => (
-            <section key={category}>
-              <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                {category}
-              </h2>
-              <div className="space-y-2">
-                {visibleServices
-                  .filter((service) => service.category === category)
-                  .map((service) => (
-                    <Link
-                      key={service.id}
-                      href={`/booking?serviceId=${service.id}`}
-                      className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-900/5 transition active:scale-[0.99]"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-ink">
-                          {service.name}
-                        </p>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {service.description}
-                        </p>
-                        <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-slate-500">
-                          <Clock size={12} />
-                          {formatDuration(service.durationMin)}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2 pl-3">
-                        <span className="text-sm font-bold text-ink">
-                          {formatPrice(service.priceKopecks)}
-                        </span>
-                        <ChevronRight size={18} className="text-slate-300" />
-                      </div>
-                    </Link>
-                  ))}
-              </div>
-            </section>
-          ))}
+          categories.map((category) => {
+            const Icon = CATEGORY_ICONS[category] ?? Sparkles;
+            return (
+              <section key={category}>
+                <h2 className="label mb-2.5 flex items-center gap-2 px-1">
+                  <Icon size={13} className="text-brand" />
+                  {category}
+                </h2>
+                <div className="space-y-2.5">
+                  {visibleServices
+                    .filter((service) => service.category === category)
+                    .map((service) => {
+                      const delay = cardIndex * 0.06;
+                      cardIndex += 1;
+                      return (
+                        <Link
+                          key={service.id}
+                          href={`/booking?serviceId=${service.id}`}
+                          className="animate-fade-up press card flex items-center gap-3.5"
+                          style={{ animationDelay: `${delay}s` }}
+                        >
+                          <span
+                            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                              CATEGORY_TINTS[category] ?? "from-blush to-white text-brand-dark"
+                            }`}
+                          >
+                            <Icon size={22} strokeWidth={1.8} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-serif text-[16px] font-semibold text-ink">
+                              {service.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-stone-500">
+                              {service.description}
+                            </p>
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-stone-400">
+                              <Clock size={11} />
+                              {formatDuration(service.durationMin)}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1 pl-1">
+                            <span className="font-semibold text-brand-dark">
+                              {formatPrice(service.priceKopecks)}
+                            </span>
+                            <ChevronRight size={16} className="text-stone-300" />
+                          </div>
+                        </Link>
+                      );
+                    })}
+                </div>
+              </section>
+            );
+          })}
 
         {!loading && !error && visibleServices.length === 0 && (
-          <div className="card text-center text-sm text-slate-500">
+          <div className="card text-center text-sm text-stone-500">
             В этом филиале пока нет услуг
           </div>
         )}

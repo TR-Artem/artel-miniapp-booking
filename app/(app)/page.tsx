@@ -6,10 +6,13 @@ import {
   ArrowRight,
   BellRing,
   CalendarCheck,
+  Droplets,
+  Flower2,
   Gift,
   LogIn,
   MapPin,
   Sparkles,
+  Star,
   Zap,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
@@ -29,12 +32,24 @@ function DateChip({ iso }: { iso: string }) {
   const month = parts.find((part) => part.type === "month")?.value ?? "";
 
   return (
-    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-ink text-white">
-      <span className="text-lg font-bold leading-none">{day}</span>
-      <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-300">
+    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]">
+      <span className="text-xl font-bold leading-none">{day}</span>
+      <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-rose-100">
         {month.replace(".", "")}
       </span>
     </div>
+  );
+}
+
+function Sparkle({ className, delay = "0s" }: { className: string; delay?: string }) {
+  return (
+    <Star
+      aria-hidden
+      size={12}
+      fill="currentColor"
+      className={`absolute animate-twinkle text-gold ${className}`}
+      style={{ animationDelay: delay }}
+    />
   );
 }
 
@@ -88,35 +103,49 @@ export default function HomePage() {
 
   return (
     <div className="px-5 pb-6 pt-6">
-      <header>
-        <p className="text-sm font-medium text-slate-400">
-          {firstName ? `Привет, ${firstName}` : "Добро пожаловать"}
+      <header className="animate-fade-up">
+        <p className="text-sm font-medium text-stone-500">
+          {firstName ? `Рады видеть, ${firstName}` : "Добро пожаловать"}
         </p>
-        <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-ink">
+        <h1 className="mt-1 font-serif text-[30px] font-semibold leading-tight tracking-tight text-ink">
           Салон «Астра»
         </h1>
       </header>
 
-      <section className="relative mt-5 overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-[0_20px_40px_-12px_rgba(31,41,55,0.45)]">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-12 h-44 w-44 rounded-full bg-sky-400/15 blur-3xl" />
+      <section
+        className="animate-fade-up relative mt-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3a2340] via-[#2b1b2e] to-[#1f1422] p-6 text-white shadow-[0_24px_48px_-16px_rgba(43,27,46,0.55)]"
+        style={{ animationDelay: "0.08s" }}
+      >
+        <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 animate-drift rounded-full bg-brand/40 blur-3xl" />
+        <div
+          className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 animate-drift rounded-full bg-gold/25 blur-3xl"
+          style={{ animationDelay: "-6s" }}
+        />
+
+        <Flower2
+          aria-hidden
+          size={120}
+          strokeWidth={1}
+          className="pointer-events-none absolute -bottom-8 -right-6 animate-float text-rose-200/20"
+        />
+        <Sparkle className="right-10 top-10" />
+        <Sparkle className="right-24 top-20" delay="1.2s" />
+        <Sparkle className="left-8 top-28" delay="2.1s" />
 
         <div className="relative flex items-center gap-2">
-          <Sparkles size={14} className="text-emerald-300" />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
-            Онлайн-запись
-          </p>
+          <Sparkles size={14} className="text-gold" />
+          <p className="eyebrow !text-gold">Онлайн-запись</p>
         </div>
-        <h2 className="relative mt-3 text-2xl font-bold leading-[1.2] tracking-tight">
-          Выберите услугу и время за 30&nbsp;секунд
+        <h2 className="relative mt-3 font-serif text-[26px] font-semibold leading-[1.15] tracking-tight">
+          Ваш следующий визит — за 30&nbsp;секунд
         </h2>
-        <p className="relative mt-2 text-sm leading-relaxed text-slate-300">
-          Без звонков. Напомним за сутки, бонусы за каждый визит.
+        <p className="relative mt-2 text-sm leading-relaxed text-rose-100/80">
+          Выберите услугу и мастера, а мы напомним за сутки. Бонусы — за каждый визит.
         </p>
 
         <div className="relative mt-6">
           {loading ? (
-            <div className="h-12 w-full animate-pulse rounded-2xl bg-white/10" />
+            <div className="skeleton h-13 w-full !bg-white/10" />
           ) : needAuth ? (
             demoMode ? (
               <a href="/api/demo/login" className="btn-primary">
@@ -124,14 +153,14 @@ export default function HomePage() {
                 Войти как демо-клиент
               </a>
             ) : (
-              <p className="rounded-2xl bg-white/10 p-3 text-center text-xs leading-5 text-slate-200">
+              <p className="rounded-2xl bg-white/10 p-3 text-center text-xs leading-5 text-rose-50">
                 Откройте приложение через Telegram-бота, чтобы записаться.
               </p>
             )
           ) : (
             <Link href="/services" className="btn-primary">
               Записаться
-              <ArrowRight size={18} />
+              <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
           )}
         </div>
@@ -140,93 +169,90 @@ export default function HomePage() {
       {!loading && !needAuth && me && (
         <Link
           href="/me"
-          className="mt-3 flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-900/5 transition active:scale-[0.99]"
+          className="animate-fade-up press mt-3 flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-rose-950/5 shadow-[0_8px_24px_-12px_rgba(43,27,46,0.12)]"
+          style={{ animationDelay: "0.16s" }}
         >
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Gift size={19} />
+            <span className="flex h-11 w-11 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-gold/30 to-blush text-brand-dark">
+              <Gift size={20} />
             </span>
             <div>
-              <p className="text-xs text-slate-400">Бонусный счёт</p>
-              <p className="text-base font-bold text-ink">
+              <p className="text-xs text-stone-500">Бонусный счёт</p>
+              <p className="font-serif text-lg font-semibold text-ink">
                 {me.client.bonusBalance}{" "}
-                <span className="text-sm font-medium text-slate-500">бонусов</span>
+                <span className="font-sans text-sm font-medium text-stone-500">бонусов</span>
               </p>
             </div>
           </div>
-          <ArrowRight size={18} className="text-slate-300" />
+          <ArrowRight size={18} className="text-stone-300" />
         </Link>
       )}
 
       {nextBooking && !needAuth && (
-        <section className="mt-6">
-          <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Ближайший визит
-          </h2>
+        <section className="animate-fade-up mt-7" style={{ animationDelay: "0.24s" }}>
+          <h2 className="label mb-2.5 px-1">Ближайший визит</h2>
           <Link
             href="/me"
-            className="card flex items-center gap-4 transition active:scale-[0.99]"
+            className="card press flex items-center gap-4"
           >
             <DateChip iso={nextBooking.startAt} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-bold text-ink">
+              <p className="truncate font-serif text-[17px] font-semibold text-ink">
                 {nextBooking.service.name}
               </p>
-              <p className="mt-0.5 truncate text-xs text-slate-500">
+              <p className="mt-0.5 truncate text-xs text-stone-500">
                 {nextBooking.master.name} · {formatTime(nextBooking.startAt)}
               </p>
-              <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-slate-400">
+              <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-stone-400">
                 <MapPin size={11} />
                 {nextBooking.salon.address}
               </p>
             </div>
-            <CalendarCheck size={18} className="shrink-0 text-emerald-500" />
+            <CalendarCheck size={18} className="shrink-0 text-brand" />
           </Link>
         </section>
       )}
 
-      <section className="mt-7">
-        <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-          Почему удобно
-        </h2>
+      <section className="animate-fade-up mt-7" style={{ animationDelay: "0.32s" }}>
+        <h2 className="label mb-2.5 px-1">Почему нам доверяют</h2>
         <div className="grid grid-cols-3 gap-2.5">
           {[
             { icon: Zap, title: "Быстро", text: "3 экрана" },
             { icon: Gift, title: "Выгодно", text: "5% бонусами" },
-            { icon: BellRing, title: "Не забудете", text: "напомним" },
-          ].map((item) => (
+            { icon: BellRing, title: "Без забот", text: "напомним" },
+          ].map((item, index) => (
             <div
               key={item.title}
-              className="flex flex-col items-start rounded-2xl bg-white p-3.5 ring-1 ring-slate-900/5"
+              className="animate-scale-in flex flex-col items-start rounded-2xl bg-white p-3.5 ring-1 ring-rose-950/5"
+              style={{ animationDelay: `${0.4 + index * 0.08}s` }}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blush text-brand-dark">
                 <item.icon size={17} />
               </span>
-              <p className="mt-3 text-[13px] font-bold text-ink">{item.title}</p>
-              <p className="mt-0.5 text-[11px] leading-4 text-slate-400">{item.text}</p>
+              <p className="mt-3 text-[13px] font-semibold text-ink">{item.title}</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-stone-500">{item.text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-7">
-        <h2 className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-          Как это работает
-        </h2>
-        <ol className="relative space-y-2.5 rounded-2xl bg-white p-4 ring-1 ring-slate-900/5">
+      <section className="animate-fade-up mt-7" style={{ animationDelay: "0.48s" }}>
+        <h2 className="label mb-2.5 px-1">Как это работает</h2>
+        <ol className="relative space-y-3 rounded-2xl bg-white p-4 ring-1 ring-rose-950/5">
           {[
-            "Выберите услугу и мастера",
-            "Отметьте удобное время",
-            "Подтвердите — и мы напомним",
+            { text: "Выберите услугу и мастера", icon: Droplets },
+            { text: "Отметьте удобное время", icon: CalendarCheck },
+            { text: "Подтвердите — и мы напомним", icon: BellRing },
           ].map((step, index, all) => (
-            <li key={step} className="relative flex items-center gap-3">
+            <li key={step.text} className="relative flex items-center gap-3">
               {index < all.length - 1 && (
-                <span className="absolute left-[13px] top-8 h-[calc(100%-4px)] w-px bg-slate-200" />
+                <span className="absolute left-[15px] top-9 h-[calc(100%-6px)] w-px bg-gradient-to-b from-rose-200 to-transparent" />
               )}
-              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-xs font-bold text-white shadow-[0_6px_12px_-6px_rgba(184,69,110,0.7)]">
                 {index + 1}
               </span>
-              <span className="text-sm text-slate-600">{step}</span>
+              <span className="flex-1 text-sm text-stone-600">{step.text}</span>
+              <step.icon size={16} className="text-rose-300" />
             </li>
           ))}
         </ol>
