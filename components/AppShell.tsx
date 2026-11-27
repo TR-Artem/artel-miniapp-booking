@@ -14,14 +14,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    const webApp = window.Telegram?.WebApp;
-    if (!webApp) return;
-    webApp.ready();
-    webApp.expand();
-    if (webApp.isVersionAtLeast?.("6.1")) {
-      webApp.setHeaderColor?.("#fdf8f6");
-      webApp.setBackgroundColor?.("#fdf8f6");
+    let cancelled = false;
+    let attempts = 0;
+    let timer: number | undefined;
+
+    function init() {
+      if (cancelled) return;
+      const webApp = window.Telegram?.WebApp;
+      if (!webApp) {
+        if (attempts < 30) {
+          attempts += 1;
+          timer = window.setTimeout(init, 100);
+        }
+        return;
+      }
+      webApp.ready();
+      webApp.expand();
+      if (webApp.isVersionAtLeast?.("6.1")) {
+        webApp.setHeaderColor?.("#fdf8f6");
+        webApp.setBackgroundColor?.("#fdf8f6");
+      }
     }
+
+    init();
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
   }, []);
 
   const hideNav = pathname === "/confirm";

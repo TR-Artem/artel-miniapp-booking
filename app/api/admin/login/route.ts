@@ -46,7 +46,9 @@ export async function POST(req: NextRequest) {
     }
 
     const expectedLogin = process.env.ADMIN_LOGIN;
-    const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+    const passwordHash = process.env.ADMIN_PASSWORD_HASH_B64
+      ? Buffer.from(process.env.ADMIN_PASSWORD_HASH_B64, "base64").toString("utf8")
+      : process.env.ADMIN_PASSWORD_HASH;
 
     if (!expectedLogin || !passwordHash) {
       throw new ApiError(

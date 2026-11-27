@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { ApiError, errorResponse } from "@/lib/errors";
 import { getAvailability } from "@/lib/availability";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     const masterId = req.nextUrl.searchParams.get("masterId");

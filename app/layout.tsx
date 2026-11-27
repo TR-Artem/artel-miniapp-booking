@@ -35,7 +35,7 @@ export default function RootLayout({
         <ToastProvider>{children}</ToastProvider>
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
         />
       </body>
     </html>

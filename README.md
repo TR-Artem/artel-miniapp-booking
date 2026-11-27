@@ -4,6 +4,10 @@
 
 **Стек:** Next.js 16, React 19, TypeScript, Prisma 6, PostgreSQL, Tailwind CSS 4, Telegram WebApp, Vercel.
 
+**Живое демо:** https://artel-miniapp-booking.vercel.app  
+**Демо-вход:** https://artel-miniapp-booking.vercel.app/api/demo/login  
+**Админка:** https://artel-miniapp-booking.vercel.app/admin/login · `admin` / `admin123`
+
 ---
 
 ## Что умеет
@@ -58,13 +62,15 @@ npm run dev
 
 | Переменная | Назначение |
 |---|---|
-| `DATABASE_URL` | PostgreSQL, локально или Neon |
+| `DATABASE_URL` | PostgreSQL, локально или Neon (pooled) |
+| `DIRECT_URL` | Прямое подключение для миграций (Neon без `-pooler`) |
 | `TELEGRAM_BOT_TOKEN` | токен бота от @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | секрет заголовка webhook |
 | `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | username бота |
 | `NEXT_PUBLIC_APP_URL` | публичный адрес приложения |
 | `ADMIN_LOGIN` | логин администратора |
 | `ADMIN_PASSWORD_HASH` | bcrypt-хеш, `$` экранировать как `\$` |
+| `ADMIN_PASSWORD_HASH_B64` | тот же хеш в base64; надёжнее для Vercel |
 | `AUTH_SECRET` | подпись cookie администратора |
 | `CRON_SECRET` | защита `/api/cron/reminders` |
 | `DEMO_MODE` | `true` — вход без Telegram и сброс данных |
@@ -137,17 +143,18 @@ prisma/
 ## Telegram
 
 1. Создать бота у @BotFather, получить токен.
-2. Указать `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`.
-3. Установить webhook:
+2. Добавить в Vercel: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`.
+3. Выполнить одну команду — она ставит webhook и кнопку меню:
 
 ```bash
-curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-  -d "url=https://<APP_URL>/api/telegram/webhook" \
-  -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+TELEGRAM_BOT_TOKEN="<token>" \
+TELEGRAM_WEBHOOK_SECRET="<secret>" \
+NEXT_PUBLIC_APP_URL="https://artel-miniapp-booking.vercel.app" \
+npm run telegram:setup
 ```
 
-4. В @BotFather: `/setmenubutton` → URL приложения.
-5. Проверить вход: `initData` валидируется на сервере по HMAC-SHA256, `auth_date` — не старше 24 часов.
+4. Проверить вход: `initData` валидируется на сервере по HMAC-SHA256, `auth_date` — не старше 24 часов.
+5. Открыть бота, нажать «Записаться» и проверить сценарий внутри Telegram WebView.
 
 Без токена приложение работает в демо-режиме, сообщения в Telegram не отправляются.
 
@@ -155,13 +162,13 @@ curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 
 ## Деплой на Vercel + Neon
 
-1. Создать бесплатную PostgreSQL в [Neon](https://neon.tech) и скопировать `DATABASE_URL`.
-2. Заполнить переменные окружения в Vercel.
+1. Создать PostgreSQL в [Neon](https://neon.tech) и скопировать pooled и direct URL.
+2. Заполнить переменные окружения в Vercel: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `CRON_SECRET`, `ADMIN_LOGIN`, `ADMIN_PASSWORD_HASH_B64`, `DEMO_MODE`, `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_APP_URL`.
 3. Применить схему и загрузить демо-данные:
 
 ```bash
-DATABASE_URL="<neon-url>" npx prisma migrate deploy
-DATABASE_URL="<neon-url>" npm run db:seed
+DATABASE_URL="<pooled>" DIRECT_URL="<direct>" npx prisma migrate deploy
+DATABASE_URL="<direct>" npm run db:seed
 ```
 
 4. Задеплоить:
@@ -171,7 +178,9 @@ npx vercel --prod
 ```
 
 5. Cron уже описан в `vercel.json`: `/api/cron/reminders` ежедневно в 07:00 UTC (10:00 МСК). На Hobby cron выполняется раз в сутки; для демо этого достаточно.
-6. После деплоя указать `NEXT_PUBLIC_APP_URL` и обновить webhook.
+6. Проверить прод: `BASE_URL="https://<домен>" npm run smoke`.
+
+> Текущий прод использует отдельную схему `artel_miniapp` в существующей Neon-базе. На этом эндпоинте `prisma migrate deploy` рвёт соединение (P1017), поэтому схема применена SQL из `prisma migrate diff` через `psql`. Для нового окружения лучше создать отдельный Neon-проект и использовать обычный `migrate deploy`.
 
 > Демо-данные в продакшене вымышленные. Не загружайте туда реальные персональные данные.
 
@@ -198,4 +207,4 @@ npm run smoke
 
 ## Статус
 
-Реализовано и проверено локально 27.11.2026. Production-деплой, Telegram-бот и видео 60–90 секунд остаются следующими шагами.
+Задеплоено 27.11.2026: https://artel-miniapp-booking.vercel.app. Smoke на проде — 11/11. Осталось: добавить токен Telegram-бота и записать видео 60–90 секунд.
