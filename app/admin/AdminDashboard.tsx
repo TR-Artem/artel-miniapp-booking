@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   LogOut,
   Phone,
   RefreshCw,
@@ -44,13 +45,13 @@ function StatTile({
   icon: typeof CalendarDays;
 }) {
   return (
-    <div className="card flex items-center gap-3 p-4">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
-        <Icon size={18} />
+    <div className="card flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 sm:rounded-2xl ${tone}`}>
+        <Icon size={16} />
       </span>
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">{label}</p>
-        <p className="font-serif text-2xl font-semibold leading-none text-ink">{value}</p>
+      <div className="min-w-0">
+        <p className="text-[9.5px] font-semibold uppercase tracking-wide text-stone-400 sm:text-[11px]">{label}</p>
+        <p className="font-serif text-xl font-semibold leading-none text-ink sm:text-2xl">{value}</p>
       </div>
     </div>
   );
@@ -98,6 +99,8 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionId, setActionId] = useState("");
+  const [masterFilter, setMasterFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -228,23 +231,69 @@ export function AdminDashboard() {
   const activeDay = rescheduleData?.days.find((day) => day.date === rescheduleDate);
   const formattedDate = formatDateLong(`${date}T12:00:00+03:00`);
 
+  const masterOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const booking of data?.bookings ?? []) {
+      map.set(booking.master.id, booking.master.name);
+    }
+    return [...map.entries()];
+  }, [data]);
+
+  const filteredBookings = useMemo(
+    () =>
+      (data?.bookings ?? []).filter(
+        (booking) =>
+          (!masterFilter || booking.master.id === masterFilter) &&
+          (!statusFilter || booking.status === statusFilter),
+      ),
+    [data, masterFilter, statusFilter],
+  );
+
+  function exportCsv() {
+    const rows = [
+      ["Дата", "Время", "Клиент", "Телефон", "Услуга", "Мастер", "Статус", "Сумма, ₽"],
+      ...filteredBookings.map((booking) => [
+        formatDateLong(booking.startAt),
+        formatTime(booking.startAt),
+        booking.clientName,
+        booking.clientPhone,
+        booking.service.name,
+        booking.master.name,
+        STATUS_LABELS[booking.status],
+        String(Math.round(booking.priceKopecks / 100)),
+      ]),
+    ];
+    const csv =
+      "\ufeff" +
+      rows
+        .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(";"))
+        .join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `astra-bookings-${date}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="relative min-h-dvh overflow-hidden bg-surface pb-16">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-blush to-transparent" />
 
       <header className="sticky top-0 z-30 border-b border-rose-950/5 bg-white/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] text-gold shadow-[0_8px_18px_-8px_rgba(43,27,46,0.6)]">
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] text-gold shadow-[0_8px_18px_-8px_rgba(43,27,46,0.6)]">
               <Sparkles size={17} />
             </div>
             <div>
-              <p className="font-serif text-[15px] font-semibold leading-tight text-ink">Астра · админ</p>
-              <p className="text-[11px] leading-tight text-stone-400">панель записей</p>
+              <p className="whitespace-nowrap font-serif text-[15px] font-semibold leading-tight text-ink">Астра · админ</p>
+              <p className="whitespace-nowrap text-[11px] leading-tight text-stone-400">панель записей</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <Link href="/" className="btn-ghost">
+            <Link href="/" className="btn-ghost hidden sm:inline-flex">
               Приложение
             </Link>
             <button type="button" onClick={logout} className="btn-ghost">
@@ -322,6 +371,59 @@ export function AdminDashboard() {
           </section>
         )}
 
+        <section className="animate-fade-up mt-4 flex flex-wrap items-center gap-2" style={{ animationDelay: "0.14s" }}>
+          <select
+            value={masterFilter}
+            onChange={(event) => setMasterFilter(event.target.value)}
+            className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 outline-none focus:border-brand"
+            aria-label="Фильтр по мастеру"
+          >
+            <option value="">Все мастера</option>
+            {masterOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 outline-none focus:border-brand"
+            aria-label="Фильтр по статусу"
+          >
+            <option value="">Все статусы</option>
+            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+
+          {(masterFilter || statusFilter) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMasterFilter("");
+                setStatusFilter("");
+              }}
+              className="text-xs font-medium text-stone-500 underline underline-offset-4"
+            >
+              Сбросить
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={filteredBookings.length === 0}
+            className="press ml-auto inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-3 text-xs font-semibold text-white disabled:opacity-40"
+          >
+            <Download size={14} />
+            CSV
+          </button>
+        </section>
+
         <section className="mt-6 space-y-3">
           {loading && !data &&
             [0, 1, 2].map((item) => <div key={item} className="skeleton h-28 w-full" />)}
@@ -341,7 +443,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {data?.bookings.map((booking, index) => {
+          {filteredBookings.map((booking, index) => {
             const busy = actionId === booking.id;
             return (
               <article
@@ -409,12 +511,12 @@ export function AdminDashboard() {
             );
           })}
 
-          {!loading && !error && data?.bookings.length === 0 && (
+          {!loading && !error && filteredBookings.length === 0 && (
             <div className="card">
               <StateCard
                 kind="calendar"
-                title="На этот день записей нет"
-                text="Свободный день — хороший повод напомнить клиентам о себе."
+                title={data?.bookings.length ? "По фильтру ничего нет" : "На этот день записей нет"}
+                text={data?.bookings.length ? "Измените мастера или статус." : "Свободный день — хороший повод напомнить клиентам о себе."}
               />
             </div>
           )}

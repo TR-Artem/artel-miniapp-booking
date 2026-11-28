@@ -157,7 +157,7 @@ export type CreateBookingInput = {
 export async function createBooking(
   client: Client,
   input: CreateBookingInput,
-): Promise<BookingWithDetails> {
+): Promise<{ booking: BookingWithDetails; created: boolean }> {
   const service = await prisma.service.findUnique({
     where: { id: input.serviceId },
   });
@@ -209,6 +209,20 @@ export async function createBooking(
   }
   if (bonusUsed > client.bonusBalance) {
     throw new ApiError(422, "BONUS_INSUFFICIENT", "Недостаточно бонусов");
+  }
+
+  const existing = await prisma.booking.findFirst({
+    where: {
+      clientId: client.id,
+      masterId: input.masterId,
+      serviceId: input.serviceId,
+      startAt,
+      status: "CONFIRMED",
+    },
+    include: bookingInclude,
+  });
+  if (existing) {
+    return { booking: existing, created: false };
   }
 
   const offered = await isSlotOffered({
@@ -305,7 +319,7 @@ export async function createBooking(
     await sendBookingConfirmed(bookingToMessage(booking)).catch(() => false);
   }
 
-  return booking;
+  return { booking, created: true };
 }
 
 export type CancelActor =
@@ -371,13 +385,32 @@ export async function cancelBooking(
   return updated;
 }
 
+export type RescheduleActor =
+  | { type: "CLIENT"; clientId: string }
+  | { type: "ADMIN" };
+
 export async function rescheduleBooking(
   bookingId: string,
   newStartIso: string,
+  actor: RescheduleActor = { type: "ADMIN" },
 ): Promise<BookingWithDetails> {
   const booking = await getBookingById(bookingId);
   if (booking.status !== "CONFIRMED") {
     throw new ApiError(409, "INVALID_STATUS", "Перенести можно только активную запись");
+  }
+
+  if (actor.type === "CLIENT") {
+    if (booking.clientId !== actor.clientId) {
+      throw new ApiError(403, "FORBIDDEN", "Это чужая запись");
+    }
+    const hoursLeft = (booking.startAt.getTime() - Date.now()) / 3_600_000;
+    if (hoursLeft < 3) {
+      throw new ApiError(
+        403,
+        "FORBIDDEN",
+        "Перенести можно не позднее чем за 3 часа до визита",
+      );
+    }
   }
 
   const newStart = new Date(newStartIso);

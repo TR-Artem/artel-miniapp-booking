@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Clock, Droplets, Hand, Scissors, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { track } from "@/lib/analytics";
 import type { ServicesResponse } from "@/lib/types";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
@@ -125,6 +126,7 @@ export default function ServicesPage() {
                         <Link
                           key={service.id}
                           href={`/booking?serviceId=${service.id}`}
+                          onClick={() => track("service_selected", { serviceId: service.id, serviceName: service.name })}
                           className="animate-fade-up press card flex items-center gap-3.5"
                           style={{ animationDelay: `${delay}s` }}
                         >

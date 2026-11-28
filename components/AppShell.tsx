@@ -18,8 +18,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     let attempts = 0;
     let timer: number | undefined;
 
+    function applyTheme() {
+      const webApp = window.Telegram?.WebApp;
+      const inTelegram = Boolean(webApp?.initData);
+      const scheme =
+        (inTelegram ? webApp?.colorScheme : undefined) ??
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = scheme;
+      return scheme;
+    }
+
     function init() {
       if (cancelled) return;
+      const scheme = applyTheme();
       const webApp = window.Telegram?.WebApp;
       if (!webApp) {
         if (attempts < 30) {
@@ -31,8 +42,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       webApp.ready();
       webApp.expand();
       if (webApp.isVersionAtLeast?.("6.1")) {
-        webApp.setHeaderColor?.("#fdf8f6");
-        webApp.setBackgroundColor?.("#fdf8f6");
+        const color = scheme === "dark" ? "#151012" : "#fdf8f6";
+        webApp.setHeaderColor?.(color);
+        webApp.setBackgroundColor?.(color);
       }
     }
 

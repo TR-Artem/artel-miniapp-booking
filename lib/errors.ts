@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportError } from "./report-error";
 
 export class ApiError extends Error {
   status: number;
@@ -20,6 +21,7 @@ export function errorResponse(error: unknown): NextResponse {
   }
 
   console.error("Unhandled API error", error);
+  void reportError(error, { source: "api" });
   return NextResponse.json(
     { error: { code: "INTERNAL", message: "Что-то пошло не так. Попробуйте ещё раз." } },
     { status: 500 },

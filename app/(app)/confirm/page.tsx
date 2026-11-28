@@ -8,10 +8,13 @@ import {
   Clock,
   Gift,
   MapPin,
+  Phone,
   Scissors,
   Sparkles,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { track } from "@/lib/analytics";
+import { SALON_PHONE, SALON_PHONE_HREF, mapUrl } from "@/lib/contacts";
 import type { BookingContextResponse } from "@/lib/types";
 import {
   formatDateLong,
@@ -110,6 +113,11 @@ function ConfirmFlow() {
       });
 
       window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
+      track("booking_confirmed", {
+        serviceId: context.service.id,
+        priceKopecks: context.service.priceKopecks,
+        bonusUsed,
+      });
       setEarned(
         Math.floor(((context.service.priceKopecks - bonusUsed * 100) / 100) * 0.05),
       );
@@ -195,7 +203,20 @@ function ConfirmFlow() {
           </p>
           <p className="flex items-center gap-2">
             <MapPin size={16} className="text-stone-400" />
-            {context.salon.name}, {context.salon.address}
+            <a
+              href={mapUrl(context.salon.address)}
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-2 hover:underline"
+            >
+              {context.salon.name}, {context.salon.address}
+            </a>
+          </p>
+          <p className="flex items-center gap-2">
+            <Phone size={16} className="text-stone-400" />
+            <a href={SALON_PHONE_HREF} className="underline-offset-2 hover:underline">
+              {SALON_PHONE}
+            </a>
           </p>
           <p className="flex items-center gap-2">
             <Gift size={16} className="text-rose-500" />

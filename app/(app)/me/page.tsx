@@ -11,15 +11,17 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
-import type { Booking, MeResponse } from "@/lib/types";
+import type { AvailabilityResponse, Booking, MeResponse } from "@/lib/types";
 import { formatDateShort, formatTime } from "@/lib/format";
 import { BONUS_LABELS } from "@/lib/labels";
+import { track } from "@/lib/analytics";
 import { PageHeader } from "@/components/PageHeader";
 import { BookingCard } from "@/components/BookingCard";
 import { DemoBadge } from "@/components/DemoBadge";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { StateCard } from "@/components/ui/StateCard";
 import { useToast } from "@/components/ui/Toaster";
+import { SlotPickerSheet } from "@/components/SlotPickerSheet";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -31,6 +33,11 @@ export default function MePage() {
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
   const [pendingCancel, setPendingCancel] = useState<Booking | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
+  const [rescheduleData, setRescheduleData] = useState<AvailabilityResponse | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleSlot, setRescheduleSlot] = useState("");
+  const [rescheduling, setRescheduling] = useState(false);
   const notify = useToast();
 
   const load = useCallback(async () => {
@@ -72,6 +79,7 @@ export default function MePage() {
     try {
       await apiFetch(`/api/bookings/${booking.id}/cancel`, { method: "POST" });
       window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
+      track("booking_cancelled", { bookingId: booking.id, bonusUsed: booking.bonusUsed });
       notify(
         `Запись отменена${booking.bonusUsed > 0 ? `, ${booking.bonusUsed} бонусов вернулись на счёт` : ""}`,
         "success",
@@ -84,6 +92,73 @@ export default function MePage() {
       setPendingCancel(null);
     } finally {
       setCancellingId("");
+    }
+  }
+
+  async function openReschedule(booking: Booking) {
+    setRescheduleTarget(booking);
+    setRescheduleData(null);
+    setRescheduleDate("");
+    setRescheduleSlot("");
+    track("reschedule_open", { bookingId: booking.id });
+
+    try {
+      const response = await apiFetch<AvailabilityResponse>(
+        `/api/slots?masterId=${booking.master.id}&serviceId=${booking.service.id}`,
+      );
+      setRescheduleData(response);
+      setRescheduleDate(response.days.find((day) => day.slots.length > 0)?.date ?? "");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Не удалось загрузить время", "error");
+      setRescheduleTarget(null);
+    }
+  }
+
+  async function submitReschedule() {
+    if (!rescheduleTarget || !rescheduleSlot) return;
+    setRescheduling(true);
+
+    try {
+      await apiFetch(`/api/bookings/${rescheduleTarget.id}/reschedule`, {
+        method: "POST",
+        body: JSON.stringify({ startAt: rescheduleSlot }),
+      });
+      track("booking_rescheduled", { bookingId: rescheduleTarget.id });
+      notify("Запись перенесена", "success");
+      setRescheduleTarget(null);
+      await load();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Не удалось перенести запись", "error");
+    } finally {
+      setRescheduling(false);
+    }
+  }
+
+  async function addToCalendar(booking: Booking) {
+    try {
+      const initData = window.Telegram?.WebApp?.initData;
+      const response = await fetch(`/api/bookings/${booking.id}/ics`, {
+        credentials: "same-origin",
+        headers: initData ? { "x-telegram-init-data": initData } : {},
+      });
+
+      if (!response.ok) {
+        throw new Error("Не удалось скачать файл календаря");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "astra-booking.ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      track("calendar_download", { bookingId: booking.id });
+      notify("Файл календаря скачан", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Не удалось скачать календарь", "error");
     }
   }
 
@@ -172,6 +247,24 @@ export default function MePage() {
         onClose={() => setPendingCancel(null)}
       />
 
+      <SlotPickerSheet
+        open={rescheduleTarget !== null}
+        onClose={() => setRescheduleTarget(null)}
+        title="Перенести запись"
+        description={
+          rescheduleTarget
+            ? `${rescheduleTarget.service.name} · ${rescheduleTarget.master.name}. Сейчас: ${formatDateShort(rescheduleTarget.startAt)} в ${formatTime(rescheduleTarget.startAt)}`
+            : ""
+        }
+        data={rescheduleData}
+        date={rescheduleDate}
+        slot={rescheduleSlot}
+        onDate={setRescheduleDate}
+        onSlot={setRescheduleSlot}
+        onConfirm={submitReschedule}
+        loading={rescheduling}
+      />
+
       <div className="mt-2 px-5">
         <section className="animate-fade-up relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3a2340] to-[#1f1422] p-5 text-white shadow-[0_20px_40px_-16px_rgba(43,27,46,0.6)]">
           <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-rose-400/20 blur-2xl" />
@@ -226,6 +319,8 @@ export default function MePage() {
               key={booking.id}
               booking={booking}
               onCancel={requestCancel}
+              onReschedule={openReschedule}
+              onCalendar={addToCalendar}
               cancelling={cancellingId === booking.id}
             />
           ))}
@@ -299,7 +394,7 @@ export default function MePage() {
           </h2>
           <div className="mt-2 space-y-2">
             {past.slice(0, 6).map((booking) => (
-              <BookingCard key={booking.id} booking={booking} />
+              <BookingCard key={booking.id} booking={booking} repeatable />
             ))}
           </div>
         </section>

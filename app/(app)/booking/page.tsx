@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Clock, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { track } from "@/lib/analytics";
 import type { AvailabilityResponse, MastersResponse } from "@/lib/types";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
@@ -44,6 +46,7 @@ function BookingFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const serviceId = searchParams.get("serviceId") ?? "";
+  const preselectedMasterId = searchParams.get("masterId") ?? "";
 
   const [data, setData] = useState<MastersResponse | null>(null);
   const [masterId, setMasterId] = useState("");
@@ -66,7 +69,10 @@ function BookingFlow() {
       .then((response) => {
         if (cancelled) return;
         setData(response);
-        setMasterId(response.masters[0]?.id ?? "");
+        const preferred = response.masters.find(
+          (master) => master.id === preselectedMasterId,
+        );
+        setMasterId(preferred?.id ?? response.masters[0]?.id ?? "");
       })
       .catch(() => {
         if (!cancelled) setError("Не удалось загрузить мастеров");
@@ -78,7 +84,7 @@ function BookingFlow() {
     return () => {
       cancelled = true;
     };
-  }, [serviceId]);
+  }, [serviceId, preselectedMasterId]);
 
   useEffect(() => {
     if (!masterId || !serviceId) return;
@@ -164,7 +170,10 @@ function BookingFlow() {
               <button
                 key={master.id}
                 type="button"
-                onClick={() => setMasterId(master.id)}
+                onClick={() => {
+                  setMasterId(master.id);
+                  track("master_selected", { masterId: master.id });
+                }}
                 className={`press flex w-[7.75rem] shrink-0 flex-col items-center rounded-3xl border p-3.5 text-center transition-all duration-300 ${
                   active
                     ? "border-brand bg-white shadow-[0_12px_24px_-12px_rgba(184,69,110,0.45)]"
@@ -172,11 +181,22 @@ function BookingFlow() {
                 }`}
               >
                 <span
-                  className={`relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-lg font-semibold text-white transition-transform duration-500 ${
+                  className={`relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br text-lg font-semibold text-white transition-transform duration-500 ${
                     AVATAR_TONES[index % AVATAR_TONES.length]
                   } ${active ? "scale-105" : ""}`}
                 >
-                  {master.name.slice(0, 1)}
+                  {master.photoUrl ? (
+                    <Image
+                      src={master.photoUrl}
+                      alt={master.name}
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    master.name.slice(0, 1)
+                  )}
                   {active && (
                     <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 animate-scale-in items-center justify-center rounded-full bg-white text-[10px] text-brand">
                       ✓
@@ -263,7 +283,10 @@ function BookingFlow() {
                   <button
                     key={slot.startAt}
                     type="button"
-                    onClick={() => setSelectedSlot(slot)}
+                    onClick={() => {
+                      setSelectedSlot(slot);
+                      track("slot_selected", { masterId, startAt: slot.startAt });
+                    }}
                     className={`press h-12 animate-scale-in rounded-2xl text-sm font-semibold transition-all duration-300 ${
                       active
                         ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
@@ -291,6 +314,7 @@ function BookingFlow() {
           disabled={!selectedSlot || !masterId}
           onClick={() => {
             if (!selectedSlot) return;
+            track("booking_details", { serviceId, masterId, startAt: selectedSlot.startAt });
             router.push(
               `/confirm?serviceId=${serviceId}&masterId=${masterId}&startAt=${encodeURIComponent(selectedSlot.startAt)}`,
             );

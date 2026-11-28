@@ -194,6 +194,7 @@ export async function seedDemoData(prisma: PrismaClient) {
         salonId: `salon_${master.salon}`,
         name: master.name,
         specialization: master.specialization,
+        photoUrl: `/masters/${master.key}.jpg`,
       },
     });
 

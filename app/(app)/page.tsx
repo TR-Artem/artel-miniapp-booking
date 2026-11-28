@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,6 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { track } from "@/lib/analytics";
 import type { Booking, MeResponse } from "@/lib/types";
 import { DISPLAY_TIMEZONE, formatTime } from "@/lib/format";
 import { DemoBadge } from "@/components/DemoBadge";
@@ -158,7 +160,11 @@ export default function HomePage() {
               </p>
             )
           ) : (
-            <Link href="/services" className="btn-primary">
+            <Link
+              href="/services"
+              className="btn-primary"
+              onClick={() => track("booking_started", { source: "home" })}
+            >
               Записаться
               <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
@@ -212,6 +218,25 @@ export default function HomePage() {
           </Link>
         </section>
       )}
+
+      <section className="animate-fade-up mt-7 px-5" style={{ animationDelay: "0.28s" }}>
+        <div className="relative overflow-hidden rounded-[24px]">
+          <Image
+            src="/salon.jpg"
+            alt="Интерьер салона «Астра»"
+            width={1200}
+            height={800}
+            className="h-44 w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1f1422] via-[#1f1422]/60 to-[#1f1422]/5" />
+          <div className="absolute bottom-4 left-4 right-4 drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-gold">Атмосфера</p>
+            <p className="mt-1 font-serif text-[20px] leading-tight text-white">
+              Свет, зеркала и немного магии
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className="animate-fade-up mt-7" style={{ animationDelay: "0.32s" }}>
         <h2 className="label mb-2.5 px-1">Почему нам доверяют</h2>

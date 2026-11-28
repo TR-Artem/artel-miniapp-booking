@@ -16,7 +16,7 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
             <span
               key={label}
               className={`flex items-center gap-1.5 transition-colors duration-500 ${
-                active ? "text-brand-dark" : done ? "text-stone-500" : "text-stone-300"
+                active ? "text-brand-dark" : "text-stone-600"
               }`}
             >
               <span
@@ -25,7 +25,7 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
                     ? "scale-110 bg-brand text-white shadow-[0_4px_10px_-2px_rgba(184,69,110,0.6)]"
                     : done
                       ? "bg-blush text-brand-dark"
-                      : "bg-stone-100 text-stone-400"
+                      : "bg-stone-100 text-stone-500"
                 }`}
               >
                 {done ? "✓" : step}

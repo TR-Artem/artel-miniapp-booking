@@ -41,7 +41,7 @@ async function main() {
   const slotsResponse = await fetch(`${BASE}/api/slots?masterId=mst_irina&serviceId=svc_central_cut`);
   const slots = await json(slotsResponse);
   const slot = slots.days?.flatMap((day) => day.slots ?? []).find(
-    (item) => new Date(item.startAt).getTime() > Date.now() + 90 * 60_000,
+    (item) => new Date(item.startAt).getTime() > Date.now() + 4 * 60 * 60_000,
   );
   check("Свободные слоты", slotsResponse.ok && Boolean(slot), slot?.startAt ?? "нет слотов");
 
@@ -70,7 +70,46 @@ async function main() {
   check("Создание записи", first.status === 201, `HTTP ${first.status}`);
 
   const second = await fetch(`${BASE}/api/bookings`, { method: "POST", headers, body });
-  check("Защита от двойной записи", second.status === 409, `HTTP ${second.status}`);
+  check(
+    "Идемпотентность повторной отправки",
+    second.status === 200 || second.status === 409,
+    `HTTP ${second.status} (дубль не создаёт вторую запись)`,
+  );
+
+
+  const bookingId = firstData.booking?.id;
+  let bookingStartAt = firstData.booking?.startAt;
+
+  if (bookingId) {
+    const laterSlotsResponse = await fetch(`${BASE}/api/slots?masterId=mst_irina&serviceId=svc_central_cut`);
+    const laterSlots = await json(laterSlotsResponse);
+    const newSlot = laterSlots.days
+      ?.flatMap((day) => day.slots ?? [])
+      .find((item) => item.startAt !== slot.startAt);
+
+    if (newSlot) {
+      const rescheduled = await fetch(`${BASE}/api/bookings/${bookingId}/reschedule`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ startAt: newSlot.startAt }),
+      });
+      const rescheduledData = await json(rescheduled);
+      check("Перенос записи клиентом", rescheduled.ok, `HTTP ${rescheduled.status}`);
+      if (rescheduled.ok) bookingStartAt = rescheduledData.booking?.startAt;
+    } else {
+      check("Перенос записи клиентом", false, "нет второго слота");
+    }
+
+    const ics = await fetch(`${BASE}/api/bookings/${bookingId}/ics`, {
+      headers: { cookie: demoCookie },
+    });
+    const icsText = await ics.text();
+    check(
+      "Файл календаря .ics",
+      ics.ok && icsText.includes("BEGIN:VCALENDAR") && icsText.includes("BEGIN:VEVENT"),
+      `HTTP ${ics.status}`,
+    );
+  }
 
   const adminLogin = await fetch(`${BASE}/api/admin/login`, {
     method: "POST",
@@ -80,9 +119,8 @@ async function main() {
   const adminCookie = cookieFrom(adminLogin, "admin_session");
   check("Вход в админку", adminLogin.ok && Boolean(adminCookie), `HTTP ${adminLogin.status}`);
 
-  const bookingId = firstData.booking?.id;
   if (bookingId) {
-    const date = moscowDate(firstData.booking.startAt);
+    const date = moscowDate(bookingStartAt);
     const day = await fetch(`${BASE}/api/admin/bookings?date=${date}`, {
       headers: { cookie: adminCookie },
     });

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError, errorResponse } from "@/lib/errors";
 import { requireClient } from "@/lib/auth";
 import { createBooking, toBookingDto } from "@/lib/booking-service";
+import { hitRateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
   serviceId: z.string().min(1),
@@ -16,6 +17,11 @@ const schema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const client = await requireClient(req);
+
+    if (hitRateLimit(`booking:${client.id}`, 10, 60_000)) {
+      throw new ApiError(429, "RATE_LIMITED", "Слишком много запросов. Подождите минуту.");
+    }
+
     const body = await req.json().catch(() => null);
     const parsed = schema.safeParse(body);
 
@@ -27,11 +33,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const booking = await createBooking(client, parsed.data);
+    const { booking, created } = await createBooking(client, parsed.data);
 
     return NextResponse.json(
       { booking: toBookingDto(booking) },
-      { status: 201 },
+      { status: created ? 201 : 200 },
     );
   } catch (error) {
     return errorResponse(error);
