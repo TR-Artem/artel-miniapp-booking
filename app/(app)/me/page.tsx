@@ -273,18 +273,18 @@ export default function MePage() {
               <Gift size={20} className="text-rose-300" />
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-stone-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/80">
                 Бонусный счёт
               </p>
               <p className="text-2xl font-bold">
                 {me?.client.bonusBalance ?? 0}{" "}
-                <span className="text-sm font-medium text-stone-300">
+                <span className="text-sm font-medium text-rose-100/85">
                   бонусов
                 </span>
               </p>
             </div>
           </div>
-          <p className="relative mt-3 text-[11px] leading-4 text-stone-400">
+          <p className="relative mt-3 text-[11px] leading-4 text-rose-100/80">
             1 бонус = 1 ₽. Начисляем 5% после визита, списать можно до 30%
             стоимости.
           </p>

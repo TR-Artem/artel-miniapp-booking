@@ -601,7 +601,7 @@ export function AdminDashboard() {
                       selected
                         ? "bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
                         : empty
-                          ? "bg-stone-100/60 text-stone-300"
+                          ? "bg-stone-100/70 text-stone-400"
                           : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
                     }`}
                   >

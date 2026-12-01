@@ -190,7 +190,7 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-          <ArrowRight size={18} className="text-stone-300" />
+          <ArrowRight size={18} className="text-stone-400" />
         </Link>
       )}
 

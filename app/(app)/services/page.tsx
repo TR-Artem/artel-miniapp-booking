@@ -153,7 +153,7 @@ export default function ServicesPage() {
                             <span className="font-semibold text-brand-dark">
                               {formatPrice(service.priceKopecks)}
                             </span>
-                            <ChevronRight size={16} className="text-stone-300" />
+                            <ChevronRight size={16} className="text-stone-400" />
                           </div>
                         </Link>
                       );
