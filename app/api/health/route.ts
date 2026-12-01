@@ -9,6 +9,8 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       db: "ok",
+      telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+      webhookSecret: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET),
       time: new Date().toISOString(),
     });
   } catch {

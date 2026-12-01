@@ -6,7 +6,8 @@
 
 **Живое демо:** https://artel-miniapp-booking.vercel.app  
 **Демо-вход:** https://artel-miniapp-booking.vercel.app/api/demo/login  
-**Админка:** https://artel-miniapp-booking.vercel.app/admin/login · `admin` / `admin123`
+**Админка:** https://artel-miniapp-booking.vercel.app/admin/login · `admin` / `admin123`  
+**Бот:** https://t.me/krasotaMebot
 
 ---
 
@@ -153,6 +154,8 @@ prisma/
 
 ## Telegram
 
+Текущий демо-бот: **@krasotaMebot** — webhook и кнопка меню настроены.
+
 1. Создать бота у @BotFather, получить токен.
 2. Добавить в Vercel: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`.
 3. Выполнить одну команду — она ставит webhook и кнопку меню:
@@ -220,7 +223,9 @@ npm run smoke
 
 Задеплоено 27.11.2026: https://artel-miniapp-booking.vercel.app. Локальные проверки: build, lint, 11 unit, 13 smoke, 4 E2E, axe без serious/critical. Тёмная тема, фото, перенос клиентом, `.ics`, CSV и health готовы.
 
-Осталось: токен Telegram-бота для входа через `initData` и тест внутри Telegram WebView. Аудит зависимостей: 4 high в Prisma-тулинге, закрываются только мажорным обновлением Prisma 7.
+Telegram-бот подключён: @krasotaMebot, webhook и меню настроены. Осталось пройти сценарий внутри Telegram WebView на iPhone и Android. Аудит зависимостей: 4 high в Prisma-тулинге, закрываются только мажорным обновлением Prisma 7.
+
+> Токен бота не хранится в репозитории. Если он где-то засветился — перевыпустите через BotFather и обновите `TELEGRAM_BOT_TOKEN` в Vercel, затем повторите `npm run telegram:setup`.
 
 > Демо-доступ `admin` / `admin123` опубликован намеренно. Для реального клиента смените пароль и закройте `/admin`.
 
