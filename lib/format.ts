@@ -53,3 +53,14 @@ export function plural(count: number, one: string, few: string, many: string): s
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
   return many;
 }
+
+export function formatUntil(iso: string, now = Date.now()): string {
+  const diffMs = new Date(iso).getTime() - now;
+  if (diffMs <= 0) return "Сейчас";
+  const hours = Math.floor(diffMs / 3_600_000);
+  if (hours < 1) return "Через несколько минут";
+  if (hours < 24) return `Через ${hours} ${plural(hours, "час", "часа", "часов")}`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Завтра";
+  return `Через ${days} ${plural(days, "день", "дня", "дней")}`;
+}

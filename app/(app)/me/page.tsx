@@ -2,21 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Gift,
-  LogIn,
-  Minus,
-  Plus,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { CalendarCheck, Gift, History, LogIn, Minus, Plus, Sparkles } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import type { AvailabilityResponse, Booking, MeResponse } from "@/lib/types";
 import { formatDateShort, formatTime } from "@/lib/format";
 import { BONUS_LABELS } from "@/lib/labels";
 import { track } from "@/lib/analytics";
 import { PageHeader } from "@/components/PageHeader";
-import { BookingCard } from "@/components/BookingCard";
+import { BookingCard, NextVisitCard } from "@/components/BookingCard";
 import { DemoBadge } from "@/components/DemoBadge";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { StateCard } from "@/components/ui/StateCard";
@@ -24,6 +17,9 @@ import { useToast } from "@/components/ui/Toaster";
 import { SlotPickerSheet } from "@/components/SlotPickerSheet";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+const HISTORY_PAGE = 5;
+
+type Tab = "upcoming" | "history";
 
 export default function MePage() {
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -31,6 +27,8 @@ export default function MePage() {
   const [loading, setLoading] = useState(true);
   const [needAuth, setNeedAuth] = useState(false);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("upcoming");
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE);
   const [cancellingId, setCancellingId] = useState("");
   const [pendingCancel, setPendingCancel] = useState<Booking | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
@@ -65,10 +63,6 @@ export default function MePage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  function requestCancel(booking: Booking) {
-    setPendingCancel(booking);
-  }
 
   async function confirmCancel() {
     const booking = pendingCancel;
@@ -183,6 +177,8 @@ export default function MePage() {
       (a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime(),
     );
 
+  const [nextVisit, ...laterVisits] = upcoming;
+
   if (loading) {
     return (
       <div className="px-5 pt-5">
@@ -217,6 +213,11 @@ export default function MePage() {
       </div>
     );
   }
+
+  const TABS: { id: Tab; label: string; count: number; icon: typeof CalendarCheck }[] = [
+    { id: "upcoming", label: "Предстоящие", count: upcoming.length, icon: CalendarCheck },
+    { id: "history", label: "История", count: past.length, icon: History },
+  ];
 
   return (
     <div className="pb-6">
@@ -266,28 +267,23 @@ export default function MePage() {
       />
 
       <div className="mt-2 px-5">
-        <section className="animate-fade-up relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3a2340] to-[#1f1422] p-5 text-white shadow-[0_20px_40px_-16px_rgba(43,27,46,0.6)]">
+        <section className="animate-fade-up relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] p-4 text-white shadow-[0_16px_32px_-16px_rgba(43,27,46,0.6)]">
           <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-rose-400/20 blur-2xl" />
-          <div className="relative flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-              <Gift size={20} className="text-rose-300" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100/80">
-                Бонусный счёт
-              </p>
-              <p className="text-2xl font-bold">
-                {me?.client.bonusBalance ?? 0}{" "}
-                <span className="text-sm font-medium text-rose-100/85">
-                  бонусов
-                </span>
-              </p>
-            </div>
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
+            <Gift size={20} className="text-rose-300" />
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <p className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-rose-100/80">
+              Бонусный счёт
+            </p>
+            <p className="text-xl font-bold leading-tight">
+              {me?.client.bonusBalance ?? 0}{" "}
+              <span className="text-sm font-medium text-rose-100/85">бонусов</span>
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-rose-100/75">
+              5% после визита · списать до 30% стоимости
+            </p>
           </div>
-          <p className="relative mt-3 text-[11px] leading-4 text-rose-100/80">
-            1 бонус = 1 ₽. Начисляем 5% после визита, списать можно до 30%
-            стоимости.
-          </p>
         </section>
       </div>
 
@@ -309,102 +305,143 @@ export default function MePage() {
         </div>
       )}
 
-      <section className="mt-5 px-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
-          Предстоящие
-        </h2>
-        <div className="mt-2 space-y-2">
-          {upcoming.map((booking) => (
-            <BookingCard
-              key={booking.id}
-              booking={booking}
-              onCancel={requestCancel}
+      <div className="mt-5 px-5">
+        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-stone-100/70 p-1 ring-1 ring-rose-950/5">
+          {TABS.map((item) => {
+            const active = tab === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.id)}
+                className={`press flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-300 ${
+                  active ? "bg-white text-ink shadow-[0_6px_16px_-10px_rgba(43,27,46,0.35)]" : "text-stone-500"
+                }`}
+              >
+                <Icon size={16} />
+                {item.label}
+                <span
+                  className={`rounded-full px-1.5 text-[11px] font-bold ${
+                    active ? "bg-blush text-brand-dark" : "bg-stone-200/70 text-stone-500"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {tab === "upcoming" && (
+        <section className="mt-4 space-y-3 px-5" aria-label="Предстоящие записи">
+          {nextVisit ? (
+            <NextVisitCard
+              booking={nextVisit}
+              onCancel={setPendingCancel}
               onReschedule={openReschedule}
               onCalendar={addToCalendar}
-              cancelling={cancellingId === booking.id}
+              cancelling={cancellingId === nextVisit.id}
             />
-          ))}
-          {upcoming.length === 0 && (
-            <div className="card text-center">
-              <p className="text-sm text-stone-500">Активных записей нет</p>
-              <Link
-                href="/services"
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600"
-              >
-                <Sparkles size={15} />
+          ) : (
+            <div className="card flex flex-col items-center text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blush text-brand-dark">
+                <Sparkles size={22} />
+              </span>
+              <p className="mt-3 font-serif text-lg text-ink">Активных записей нет</p>
+              <p className="mt-1 text-sm text-stone-500">Выберите услугу и удобное время за пару минут</p>
+              <Link href="/services" className="btn-primary mt-4">
                 Записаться
               </Link>
             </div>
           )}
-        </div>
-      </section>
 
-      {me && me.bonusHistory.length > 0 && (
-        <section className="mt-6 px-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
-            История бонусов
-          </h2>
-          <div className="mt-2 divide-y divide-stone-100 rounded-2xl bg-white px-4 ring-1 ring-stone-900/5">
-            {me.bonusHistory.slice(0, 6).map((item) => {
-              const positive = item.amount > 0;
-              return (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between py-3"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                        positive
-                          ? "bg-rose-50 text-rose-600"
-                          : "bg-stone-100 text-stone-500"
-                      }`}
-                    >
-                      {positive ? <Plus size={15} /> : <Minus size={15} />}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium text-ink">
-                        {BONUS_LABELS[item.type]}
-                      </p>
-                      <p className="text-[11px] text-stone-400">
-                        {formatDateShort(item.createdAt)},{" "}
-                        {formatTime(item.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-sm font-bold ${
-                      positive ? "text-rose-600" : "text-stone-500"
-                    }`}
-                  >
-                    {positive ? "+" : ""}
-                    {item.amount}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {laterVisits.length > 0 && (
+            <>
+              <h2 className="label pt-3">Позже</h2>
+              {laterVisits.map((booking) => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  onCancel={setPendingCancel}
+                  onReschedule={openReschedule}
+                  onCalendar={addToCalendar}
+                  cancelling={cancellingId === booking.id}
+                />
+              ))}
+            </>
+          )}
         </section>
       )}
 
-      {past.length > 0 && (
-        <section className="mt-6 px-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
-            История записей
-          </h2>
-          <div className="mt-2 space-y-2">
-            {past.slice(0, 6).map((booking) => (
-              <BookingCard key={booking.id} booking={booking} repeatable />
-            ))}
-          </div>
-        </section>
+      {tab === "history" && (
+        <div className="mt-4 space-y-6 px-5">
+          <section aria-label="История записей">
+            {past.length === 0 ? (
+              <div className="card text-center text-sm text-stone-500">
+                Здесь появятся ваши прошедшие и отменённые записи
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {past.slice(0, historyLimit).map((booking) => (
+                  <BookingCard key={booking.id} booking={booking} repeatable />
+                ))}
+                {past.length > historyLimit && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryLimit((limit) => limit + HISTORY_PAGE)}
+                    className="press h-11 w-full rounded-2xl bg-stone-100 text-sm font-semibold text-ink transition"
+                  >
+                    Показать ещё ({past.length - historyLimit})
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {me && me.bonusHistory.length > 0 && (
+            <section>
+              <h2 className="label mb-2 px-1">Бонусы</h2>
+              <div className="card divide-y divide-stone-100 p-0 px-4">
+                {me.bonusHistory.slice(0, 6).map((item) => {
+                  const positive = item.amount > 0;
+                  return (
+                    <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                            positive ? "bg-rose-50 text-rose-600" : "bg-stone-100 text-stone-500"
+                          }`}
+                        >
+                          {positive ? <Plus size={15} /> : <Minus size={15} />}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-ink">{BONUS_LABELS[item.type]}</p>
+                          <p className="text-[11px] text-stone-500">
+                            {formatDateShort(item.createdAt)}, {formatTime(item.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={`shrink-0 text-sm font-bold ${positive ? "text-rose-600" : "text-stone-500"}`}>
+                        {positive ? "+" : ""}
+                        {item.amount}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       <div className="px-5">
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-stone-400">
-          <RotateCcw size={12} />
-          Отмена — не позднее чем за 3 часа
-        </div>
+        <p className="mt-6 text-center text-[11px] text-stone-500">
+          Изменить запись можно не позже чем за 3 часа до визита
+        </p>
         <DemoBadge />
       </div>
     </div>

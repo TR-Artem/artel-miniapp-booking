@@ -39,7 +39,7 @@ export type BookingDto = {
     durationMin: number;
     priceKopecks: number;
   };
-  master: { id: string; name: string; specialization: string };
+  master: { id: string; name: string; specialization: string; photoUrl: string | null };
   salon: { id: string; name: string; address: string };
 };
 
@@ -77,6 +77,7 @@ export function toBookingDto(booking: BookingWithDetails): BookingDto {
       id: booking.master.id,
       name: booking.master.name,
       specialization: booking.master.specialization,
+      photoUrl: booking.master.photoUrl,
     },
     salon: {
       id: booking.master.salon.id,
@@ -593,6 +594,7 @@ export async function getBookingContext(params: {
       id: master.id,
       name: master.name,
       specialization: master.specialization,
+      photoUrl: master.photoUrl,
     },
     salon: {
       id: master.salon.id,

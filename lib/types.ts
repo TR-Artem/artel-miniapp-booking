@@ -21,7 +21,7 @@ export type Booking = {
     durationMin: number;
     priceKopecks: number;
   };
-  master: { id: string; name: string; specialization: string };
+  master: { id: string; name: string; specialization: string; photoUrl: string | null };
   salon: { id: string; name: string; address: string };
 };
 
