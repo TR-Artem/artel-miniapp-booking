@@ -113,6 +113,46 @@ const MASTERS = [
     services: ["massage"],
     days: [2, 3, 4, 5, 6],
   },
+  {
+    key: "ekaterina",
+    salon: "central",
+    name: "Екатерина",
+    specialization: "Колорист",
+    services: ["cut", "color", "styling"],
+    days: [1, 2, 3, 4, 5, 6],
+  },
+  {
+    key: "natalia",
+    salon: "central",
+    name: "Наталья",
+    specialization: "Мастер маникюра и педикюра",
+    services: ["manicure", "pedicure"],
+    days: [0, 1, 2, 3, 4],
+  },
+  {
+    key: "alexey",
+    salon: "central",
+    name: "Алексей",
+    specialization: "Массажист",
+    services: ["massage"],
+    days: [0, 2, 4, 5],
+  },
+  {
+    key: "elena",
+    salon: "north",
+    name: "Елена",
+    specialization: "Парикмахер-стилист",
+    services: ["cut", "color", "styling"],
+    days: [1, 3, 4, 5, 6],
+  },
+  {
+    key: "victoria",
+    salon: "north",
+    name: "Виктория",
+    specialization: "Мастер маникюра и педикюра",
+    services: ["manicure", "pedicure"],
+    days: [0, 2, 3, 4, 6],
+  },
 ] as const;
 
 type MasterKey = (typeof MASTERS)[number]["key"];

@@ -229,4 +229,4 @@ Telegram-бот подключён: @krasotaMebot, webhook и меню наст�
 
 > Демо-доступ `admin` / `admin123` опубликован намеренно. Для реального клиента смените пароль и закройте `/admin`.
 
-Демо-фото: [RandomUser.me](https://randomuser.me) (портреты), интерьер — [Unsplash](https://unsplash.com) (free license).
+Демо-фото: [RandomUser.me](https://randomuser.me) (портреты мастеров), интерьер — [Unsplash](https://unsplash.com) (free license). Фото услуг — Wikimedia Commons, авторы и лицензии в [`public/services/CREDITS.md`](public/services/CREDITS.md).

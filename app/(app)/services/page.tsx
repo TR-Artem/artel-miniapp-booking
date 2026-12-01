@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Clock, Droplets, Hand, Scissors, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { DemoBadge } from "@/components/DemoBadge";
 import { StepProgress } from "@/components/StepProgress";
 import { StateCard } from "@/components/ui/StateCard";
+import { servicePhotoUrl } from "@/lib/service-photos";
 
 const CATEGORY_ICONS: Record<string, typeof Scissors> = {
   Волосы: Scissors,
@@ -130,13 +132,24 @@ export default function ServicesPage() {
                           className="animate-fade-up press card flex items-center gap-3.5"
                           style={{ animationDelay: `${delay}s` }}
                         >
-                          <span
-                            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
-                              CATEGORY_TINTS[category] ?? "from-blush to-white text-brand-dark"
-                            }`}
-                          >
-                            <Icon size={22} strokeWidth={1.8} />
-                          </span>
+                          {servicePhotoUrl(service.name) ? (
+                            <Image
+                              src={servicePhotoUrl(service.name) ?? ""}
+                              alt=""
+                              width={80}
+                              height={80}
+                              unoptimized
+                              className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-[0_6px_16px_-8px_rgba(43,27,46,0.35)] ring-1 ring-rose-950/5"
+                            />
+                          ) : (
+                            <span
+                              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                                CATEGORY_TINTS[category] ?? "from-blush to-white text-brand-dark"
+                              }`}
+                            >
+                              <Icon size={22} strokeWidth={1.8} />
+                            </span>
+                          )}
                           <div className="min-w-0 flex-1">
                             <p className="font-serif text-[16px] font-semibold text-ink">
                               {service.name}
