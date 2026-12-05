@@ -72,8 +72,8 @@ function ActionButton({
   const tones = {
     primary: "bg-brand text-white hover:bg-brand-dark",
     neutral: "bg-stone-100 text-stone-700 hover:bg-stone-200",
-    soft: "bg-blush text-brand-dark hover:bg-rose-100",
-    danger: "bg-white text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50",
+    soft: "bg-blush text-brand-dark hover:bg-danger-soft",
+    danger: "bg-white text-danger ring-1 ring-ink/10 hover:bg-danger-soft",
   } as const;
 
   return (
@@ -310,7 +310,7 @@ export function AdminDashboard() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex h-11 items-center rounded-2xl bg-white p-1 ring-1 ring-rose-950/5">
+            <div className="flex h-11 items-center rounded-2xl bg-white p-1 ring-1 ring-ink/10">
               <button
                 type="button"
                 onClick={() => setDate(addDaysToDateString(date, -1))}
@@ -338,7 +338,7 @@ export function AdminDashboard() {
               type="button"
               onClick={() => load(date)}
               aria-label="Обновить"
-              className="press flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-stone-500 ring-1 ring-rose-950/5 hover:text-brand-dark"
+              className="press flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-stone-500 ring-1 ring-ink/10 hover:text-brand-dark"
             >
               <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             </button>
@@ -347,8 +347,8 @@ export function AdminDashboard() {
 
         <section className="animate-fade-up mt-6 grid grid-cols-3 gap-3" style={{ animationDelay: "0.08s" }}>
           <StatTile label="Всего" value={data?.summary.total ?? 0} tone="bg-blush text-brand-dark" icon={CalendarDays} />
-          <StatTile label="Завершено" value={data?.summary.completed ?? 0} tone="bg-violet-50 text-violet-700" icon={Check} />
-          <StatTile label="Отменено" value={data?.summary.cancelled ?? 0} tone="bg-rose-50 text-rose-600" icon={X} />
+          <StatTile label="Завершено" value={data?.summary.completed ?? 0} tone="bg-blush text-brand-dark" icon={Check} />
+          <StatTile label="Отменено" value={data?.summary.cancelled ?? 0} tone="bg-danger-soft text-danger" icon={X} />
         </section>
 
         {data && data.summary.byMaster.length > 0 && (
@@ -357,7 +357,7 @@ export function AdminDashboard() {
             {data.summary.byMaster.map((row) => (
               <span
                 key={row.name}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-stone-600 ring-1 ring-rose-950/5"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-stone-600 ring-1 ring-ink/10"
               >
                 {row.name}
                 <span className="rounded-full bg-blush px-1.5 text-[11px] font-semibold text-brand-dark">
@@ -599,7 +599,7 @@ export function AdminDashboard() {
                         ? "bg-brand text-white"
                         : empty
                           ? "bg-stone-100 text-stone-500"
-                          : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                          : "bg-white text-stone-600 ring-1 ring-ink/10 hover:ring-clay"
                     }`}
                   >
                     <span className="text-[10px] font-semibold uppercase">{weekday}</span>
@@ -622,7 +622,7 @@ export function AdminDashboard() {
                     className={`press animate-scale-in h-11 rounded-xl text-sm font-semibold transition ${
                       selected
                         ? "animate-pop bg-brand text-white"
-                        : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                        : "bg-white text-stone-700 ring-1 ring-ink/10 hover:ring-clay"
                     }`}
                   >
                     {slot.label}

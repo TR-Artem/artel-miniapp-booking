@@ -41,8 +41,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       webApp.ready();
       webApp.expand();
+      const top = webApp.contentSafeAreaInset?.top ?? 0;
+      document.documentElement.style.setProperty("--tg-top", `${top}px`);
       if (webApp.isVersionAtLeast?.("6.1")) {
-        const color = scheme === "dark" ? "#171412" : "#f7f2eb";
+        const color = scheme === "dark" ? "#161514" : "#f9f8f6";
         webApp.setHeaderColor?.(color);
         webApp.setBackgroundColor?.(color);
       }
@@ -58,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hideNav = pathname === "/confirm";
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-surface sm:my-6 sm:min-h-[calc(100dvh-3rem)] sm:rounded-xl sm:border sm:border-ink/10">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col bg-surface sm:my-6 sm:min-h-[calc(100dvh-3rem)] sm:rounded-xl sm:border sm:border-ink/10 overflow-x-clip">
       <main className="relative flex-1">{children}</main>
 
       {!hideNav && (

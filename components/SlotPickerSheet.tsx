@@ -62,7 +62,7 @@ export function SlotPickerSheet({
                       ? "bg-brand text-white"
                       : empty
                         ? "bg-stone-100 text-stone-500"
-                        : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                        : "bg-white text-stone-600 ring-1 ring-ink/10 hover:ring-clay"
                   }`}
                 >
                   <span className="text-[10px] font-semibold uppercase">{weekday}</span>
@@ -83,7 +83,7 @@ export function SlotPickerSheet({
                 className={`press animate-scale-in h-11 rounded-xl text-sm font-semibold transition ${
                   slot === item.startAt
                     ? "animate-pop bg-brand text-white"
-                    : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
+                    : "bg-white text-stone-700 ring-1 ring-ink/10 hover:ring-clay"
                 }`}
               >
                 {item.label}

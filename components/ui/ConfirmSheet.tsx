@@ -34,7 +34,7 @@ export function ConfirmSheet({
           {description}
         </div>
         {destructive && (
-          <div className="flex items-center gap-3 rounded-2xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200/60">
+          <div className="flex items-center gap-3 rounded-2xl bg-danger-soft p-3.5 text-sm text-danger ring-1 ring-ink/10">
             <TriangleAlert size={18} className="shrink-0" />
             <div className="min-w-0 leading-snug">{footnote ?? "Отменённую запись нельзя вернуть обратно."}</div>
           </div>
@@ -52,7 +52,7 @@ export function ConfirmSheet({
             disabled={loading}
             className={`press inline-flex h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white transition disabled:opacity-60 ${
               destructive
-                ? "bg-[#8d3b45]"
+                ? "bg-danger"
                 : "bg-brand"
             }`}
           >

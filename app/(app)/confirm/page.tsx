@@ -154,7 +154,7 @@ function ConfirmFlow() {
               action={
                 <div className="space-y-2.5">
                   <Link
-                    href={serviceId ? `/booking?serviceId=${serviceId}` : "/services"}
+                    href={serviceId ? `/services?serviceId=${serviceId}` : "/services"}
                     className="btn-primary"
                   >
                     Выбрать другое время
@@ -214,7 +214,7 @@ function ConfirmFlow() {
             </a>
           </p>
           <p className="flex items-center gap-2">
-            <Gift size={16} className="text-rose-500" />
+            <Gift size={16} className="text-danger" />
             После визита начислим {earned}{" "}
             {plural(earned, "бонус", "бонуса", "бонусов")}
           </p>
@@ -237,7 +237,7 @@ function ConfirmFlow() {
       <PageHeader
         title="Проверьте запись"
         subtitle={context.salon.name}
-        backHref={`/booking?serviceId=${context.service.id}`}
+        backHref={`/services?serviceId=${context.service.id}`}
       />
       <div className="mt-4">
         <StepProgress current={3} />
@@ -339,7 +339,7 @@ function ConfirmFlow() {
               <span>{formatPrice(context.service.priceKopecks)}</span>
             </div>
             {bonusUsed > 0 && (
-              <div className="flex justify-between text-rose-600">
+              <div className="flex justify-between text-danger">
                 <span>Бонусы</span>
                 <span>−{formatPrice(bonusUsed * 100)}</span>
               </div>
@@ -354,13 +354,13 @@ function ConfirmFlow() {
 
       {submitError && (
         <div className="mt-4 px-5">
-          <div className="animate-scale-in flex items-start gap-3 rounded-2xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200/60">
+          <div className="animate-scale-in flex items-start gap-3 rounded-2xl bg-danger-soft p-3.5 text-sm text-danger ring-1 ring-ink/10">
             <CircleAlert size={18} className="mt-px shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="leading-snug">{submitError}</p>
               {submitError.includes("заняли") && (
                 <Link
-                  href={`/booking?serviceId=${context.service.id}`}
+                  href={`/services?serviceId=${context.service.id}`}
                   className="mt-1.5 inline-block font-semibold text-brand-dark underline underline-offset-4"
                 >
                   Выбрать другое время

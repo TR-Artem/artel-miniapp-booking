@@ -17,11 +17,11 @@ test("клиент записывается за три экрана", async ({ 
 
   await page.locator('a[href="/services"]').first().click();
   await page.waitForURL("**/services");
-  await page.getByText("Что сделаем?").waitFor();
+  await page.getByRole("heading", { name: "Астра" }).waitFor();
 
-  await page.locator('a[href^="/booking?serviceId="]').first().click();
-  await page.waitForURL("**/booking?**");
-  await page.getByText("К кому и когда?").waitFor();
+  await page.getByRole("button", { name: /^Выбрать / }).first().click();
+  await page.getByRole("button", { name: /Выбрать мастера и время/ }).click();
+  await page.getByText("Мастер", { exact: true }).waitFor();
 
   const slot = page.locator("button").filter({ hasText: /^\d{2}:\d{2}$/ }).first();
   await slot.click();

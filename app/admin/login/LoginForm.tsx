@@ -92,7 +92,7 @@ export function LoginForm() {
             </div>
 
             {error && (
-              <div className="animate-scale-in flex items-start gap-2.5 rounded-2xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200/60">
+              <div className="animate-scale-in flex items-start gap-2.5 rounded-2xl bg-danger-soft p-3.5 text-sm text-danger ring-1 ring-ink/10">
                 <CircleAlert size={17} className="mt-px shrink-0" />
                 {error}
               </div>

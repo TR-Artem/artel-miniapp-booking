@@ -1,34 +1,74 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { ChevronRight, Clock, Droplets, Hand, Scissors, Sparkles } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { track } from "@/lib/analytics";
-import type { ServicesResponse } from "@/lib/types";
-import { formatDuration, formatPrice } from "@/lib/format";
-import { PageHeader } from "@/components/PageHeader";
-import { DemoBadge } from "@/components/DemoBadge";
-import { StepProgress } from "@/components/StepProgress";
+import type { AvailabilityResponse, MastersResponse, ServicesResponse } from "@/lib/types";
+import { formatPrice } from "@/lib/format";
+import { SALON_CLOSES_AT } from "@/lib/contacts";
+import { SERVICE_TABS, isFeaturedService, tabMatches, type TabId } from "@/lib/service-tabs";
+import { haptic, useNativeMainButton } from "@/lib/use-telegram";
+import { SalonHeader } from "@/components/SalonHeader";
+import { CategoryTabs } from "@/components/ui/CategoryTabs";
+import { FeatureCard, ServiceRow } from "@/components/ServiceCard";
+import { BottomBar } from "@/components/BottomBar";
+import { BookingSheet } from "@/components/BookingSheet";
 import { StateCard } from "@/components/ui/StateCard";
-import { servicePhotoUrl } from "@/lib/service-photos";
 
-const CATEGORY_ICONS: Record<string, typeof Scissors> = {
-  Волосы: Scissors,
-  Ногти: Hand,
-  Тело: Droplets,
-};
+const TAB_ITEMS = SERVICE_TABS.map(({ id, label }) => ({ id, label }));
 
-const CATEGORY_TINTS: Record<string, string> = {
-  Волосы: "from-rose-100 to-blush text-brand-dark",
-  Ногти: "from-amber-100 to-orange-50 text-amber-700",
-  Тело: "from-sky-100 to-indigo-50 text-indigo-600",
-};
+type NextSlot =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "none" }
+  | { kind: "today"; label: string }
+  | { kind: "later"; weekday: string; label: string };
 
-export default function ServicesPage() {
+function statusLine(nextSlot: NextSlot | null): string {
+  if (!nextSlot || nextSlot.kind === "loading") return "Смотрим свободное время…";
+  if (nextSlot.kind === "today") return `Сегодня свободно с ${nextSlot.label} · до ${SALON_CLOSES_AT}`;
+  if (nextSlot.kind === "later") return `Ближайшее окно — ${nextSlot.weekday}, ${nextSlot.label}`;
+  if (nextSlot.kind === "none") return "Свободных окон на 14 дней нет";
+  return `Запись онлайн · работаем до ${SALON_CLOSES_AT}`;
+}
+
+function ServicesSkeleton() {
+  return (
+    <div className="pb-40">
+      <div className="app-top px-5 pb-4 pt-4">
+        <div className="skeleton h-9 w-40" />
+        <div className="skeleton mt-3 h-4 w-56" />
+      </div>
+      <div className="flex gap-7 border-b border-ink/10 px-5 py-4">
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="skeleton h-4 w-20" />
+        ))}
+      </div>
+      <div className="mt-6 space-y-8 px-5">
+        {[0, 1].map((item) => (
+          <div key={item} className="space-y-3">
+            <div className="skeleton aspect-[4/3] w-full" />
+            <div className="skeleton h-7 w-2/3" />
+            <div className="skeleton h-4 w-1/2" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ServicesFlow() {
+  const searchParams = useSearchParams();
+  const initialServiceId = searchParams.get("serviceId") ?? "";
+  const initialMasterId = searchParams.get("masterId") ?? "";
+
   const [data, setData] = useState<ServicesResponse | null>(null);
   const [salonId, setSalonId] = useState("");
+  const [tab, setTab] = useState<TabId>("all");
+  const [selectedId, setSelectedId] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [nextSlot, setNextSlot] = useState<NextSlot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -39,7 +79,12 @@ export default function ServicesPage() {
       .then((response) => {
         if (cancelled) return;
         setData(response);
-        setSalonId(response.salons[0]?.id ?? "");
+        const fromUrl = response.services.find((service) => service.id === initialServiceId);
+        setSalonId(fromUrl?.salonId ?? response.salons[0]?.id ?? "");
+        if (fromUrl) {
+          setSelectedId(fromUrl.id);
+          setSheetOpen(true);
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Не удалось загрузить услуги");
@@ -51,141 +96,210 @@ export default function ServicesPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialServiceId]);
+
+  useEffect(() => {
+    if (!data || !salonId) return;
+    const sample = data.services.find((service) => service.salonId === salonId);
+    if (!sample) return;
+
+    let cancelled = false;
+    setNextSlot({ kind: "loading" });
+
+    (async () => {
+      try {
+        const masters = await apiFetch<MastersResponse>(`/api/masters?serviceId=${sample.id}`);
+        const master = masters.masters[0];
+        if (!master) {
+          if (!cancelled) setNextSlot({ kind: "none" });
+          return;
+        }
+        const availability = await apiFetch<AvailabilityResponse>(
+          `/api/slots?masterId=${master.id}&serviceId=${sample.id}`,
+        );
+        if (cancelled) return;
+        const day = availability.days.find((item) => item.slots.length > 0);
+        if (!day) {
+          setNextSlot({ kind: "none" });
+          return;
+        }
+        const label = day.slots[0].label;
+        if (day === availability.days[0]) {
+          setNextSlot({ kind: "today", label });
+        } else {
+          setNextSlot({ kind: "later", weekday: day.label.split(", ")[0], label });
+        }
+      } catch {
+        if (!cancelled) setNextSlot({ kind: "error" });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [data, salonId]);
+
+  const salons = data?.salons ?? [];
+  const salonName = salons.find((salon) => salon.id === salonId)?.name.replace("Астра · ", "") ?? "";
 
   const visibleServices = useMemo(
     () => data?.services.filter((service) => service.salonId === salonId) ?? [],
     [data, salonId],
   );
-
-  const categories = useMemo(
-    () => [...new Set(visibleServices.map((service) => service.category))],
-    [visibleServices],
+  const tabbed = useMemo(
+    () => visibleServices.filter((service) => tabMatches(tab, service.name)),
+    [visibleServices, tab],
   );
+  const featured = tabbed.filter((service) => isFeaturedService(service.name));
+  const rest = tabbed.filter((service) => !isFeaturedService(service.name));
+  const selected = visibleServices.find((service) => service.id === selectedId);
 
-  let cardIndex = 0;
+  function switchSalon() {
+    if (!data || salons.length < 2) return;
+    const next = salons.find((salon) => salon.id !== salonId);
+    if (!next) return;
 
-  return (
-    <div className="pb-6">
-      <div className="animate-fade-up pt-2">
-        <PageHeader title="Что сделаем?" subtitle="Выберите услугу" backHref="/" />
-      </div>
+    const current = data.services.find((service) => service.id === selectedId);
+    const sameService = current
+      ? data.services.find((service) => service.salonId === next.id && service.name === current.name)
+      : undefined;
 
-      <div className="mt-4">
-        <StepProgress current={1} />
-      </div>
+    setSheetOpen(false);
+    setSalonId(next.id);
+    setSelectedId(sameService?.id ?? "");
+    setTab("all");
+  }
 
-      <div className="animate-fade-up mt-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {data?.salons.map((salon) => (
-          <button
-            key={salon.id}
-            type="button"
-            onClick={() => setSalonId(salon.id)}
-            className={`chip ${salonId === salon.id ? "chip-active" : ""}`}
-          >
-            {salon.name.replace("Астра · ", "")}
-          </button>
-        ))}
-      </div>
+  function toggleService(id: string) {
+    haptic();
+    if (selectedId === id) {
+      setSelectedId("");
+      return;
+    }
+    setSelectedId(id);
+    const service = visibleServices.find((item) => item.id === id);
+    if (service) track("service_selected", { serviceId: service.id, serviceName: service.name });
+  }
 
-      <div className="mt-4 space-y-6 px-5">
-        {loading &&
-          [0, 1].map((item) => (
-            <div key={item} className="space-y-2.5">
-              <div className="skeleton h-3 w-20" />
-              <div className="skeleton h-24 w-full" />
-              <div className="skeleton h-24 w-full" />
-            </div>
-          ))}
+  const openSheet = useCallback(() => setSheetOpen(true), []);
 
-        {error && (
-          <div className="card">
-            <StateCard kind="error" compact title="Не удалось загрузить услуги" text={error} action={
+  const nativeMain = useNativeMainButton({
+    text: selected ? `Выбрать мастера и время · ${formatPrice(selected.priceKopecks)}` : "",
+    visible: Boolean(selected) && !sheetOpen,
+    onClick: openSheet,
+  });
+
+  if (loading) return <ServicesSkeleton />;
+
+  if (error || !data) {
+    return (
+      <div className="app-top px-5 pt-6">
+        <div className="card">
+          <StateCard
+            kind="error"
+            compact
+            title="Не удалось загрузить услуги"
+            text={error || "Попробуйте обновить страницу."}
+            action={
               <button type="button" className="btn-secondary w-full" onClick={() => window.location.reload()}>
                 Обновить
               </button>
-            } />
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-40">
+      <SalonHeader
+        salonName={salonName}
+        status={statusLine(nextSlot)}
+        onSwitchSalon={switchSalon}
+        switchDisabled={salons.length < 2}
+      />
+
+      <div className="sticky top-0 z-20 bg-surface">
+        <CategoryTabs items={TAB_ITEMS} value={tab} onChange={setTab} />
+      </div>
+
+      <div className="px-5 pt-7">
+        {tabbed.length === 0 && (
+          <div className="card">
+            <StateCard kind="calendar" compact title="В этой категории пока нет услуг" text="Выберите другую категорию." />
           </div>
         )}
 
-        {!loading &&
-          !error &&
-          categories.map((category) => {
-            const Icon = CATEGORY_ICONS[category] ?? Sparkles;
-            return (
-              <section key={category}>
-                <h2 className="label mb-2.5 flex items-center gap-2 px-1">
-                  <Icon size={13} className="text-brand" />
-                  {category}
-                </h2>
-                <div className="space-y-2.5">
-                  {visibleServices
-                    .filter((service) => service.category === category)
-                    .map((service) => {
-                      const delay = cardIndex * 0.06;
-                      cardIndex += 1;
-                      return (
-                        <Link
-                          key={service.id}
-                          href={`/booking?serviceId=${service.id}`}
-                          onClick={() => track("service_selected", { serviceId: service.id, serviceName: service.name })}
-                          className="animate-fade-up press card flex items-center gap-3.5"
-                          style={{ animationDelay: `${delay}s` }}
-                        >
-                          {servicePhotoUrl(service.name) ? (
-                            <Image
-                              src={servicePhotoUrl(service.name) ?? ""}
-                              alt=""
-                              width={80}
-                              height={80}
-                              unoptimized
-                              className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-[0_6px_16px_-8px_rgba(43,27,46,0.35)] ring-1 ring-rose-950/5"
-                            />
-                          ) : (
-                            <span
-                              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
-                                CATEGORY_TINTS[category] ?? "from-blush to-white text-brand-dark"
-                              }`}
-                            >
-                              <Icon size={22} strokeWidth={1.8} />
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="font-serif text-[16px] font-semibold text-ink">
-                              {service.name}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-stone-500">
-                              {service.description}
-                            </p>
-                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-stone-400">
-                              <Clock size={11} />
-                              {formatDuration(service.durationMin)}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 flex-col items-end gap-1 pl-1">
-                            <span className="font-semibold text-brand-dark">
-                              {formatPrice(service.priceKopecks)}
-                            </span>
-                            <ChevronRight size={16} className="text-stone-400" />
-                          </div>
-                        </Link>
-                      );
-                    })}
+        {tab === "all" && featured.length > 0 && (
+          <section>
+            <p className="label">Популярное</p>
+            <div className="no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1">
+              {featured.map((service) => (
+                <div key={service.id} className="w-[78%] shrink-0 snap-start">
+                  <FeatureCard
+                    service={service}
+                    selected={service.id === selectedId}
+                    onToggle={() => toggleService(service.id)}
+                  />
                 </div>
-              </section>
-            );
-          })}
+              ))}
+            </div>
+          </section>
+        )}
 
-        {!loading && !error && visibleServices.length === 0 && (
-          <div className="card text-center text-sm text-stone-500">
-            В этом филиале пока нет услуг
-          </div>
+        {tab !== "all" &&
+          featured.map((service) => (
+            <div key={service.id} className="mb-12">
+              <FeatureCard
+                service={service}
+                selected={service.id === selectedId}
+                onToggle={() => toggleService(service.id)}
+              />
+            </div>
+          ))}
+
+        {rest.length > 0 && (
+          <section className={tab === "all" && featured.length > 0 ? "mt-12" : ""}>
+            {tab === "all" && <p className="label">Все услуги</p>}
+            <ul className={tab === "all" ? "mt-2" : ""}>
+              {rest.map((service) => (
+                <ServiceRow
+                  key={service.id}
+                  service={service}
+                  selected={service.id === selectedId}
+                  onToggle={() => toggleService(service.id)}
+                />
+              ))}
+            </ul>
+          </section>
         )}
       </div>
 
-      <div className="px-5">
-        <DemoBadge />
-      </div>
+      {selected && !sheetOpen && !nativeMain && (
+        <BottomBar
+          label="Выбрать мастера и время"
+          price={formatPrice(selected.priceKopecks)}
+          onClick={openSheet}
+        />
+      )}
+
+      {selected && (
+        <BookingSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          service={selected}
+          initialMasterId={initialMasterId}
+        />
+      )}
     </div>
+  );
+}
+
+export default function ServicesPage() {
+  return (
+    <Suspense fallback={<ServicesSkeleton />}>
+      <ServicesFlow />
+    </Suspense>
   );
 }

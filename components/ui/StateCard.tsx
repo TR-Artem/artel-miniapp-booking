@@ -22,7 +22,7 @@ export function StateCard({
   compact?: boolean;
 }) {
   const Icon = ICONS[kind];
-  const tone = kind === "error" || kind === "offline" ? "text-rose-600 bg-rose-50" : "text-brand-dark bg-blush";
+  const tone = kind === "error" || kind === "offline" ? "text-danger bg-danger-soft" : "text-brand-dark bg-blush";
 
   return (
     <div className={`animate-scale-in flex flex-col items-center text-center ${compact ? "py-4" : "py-8"}`}>

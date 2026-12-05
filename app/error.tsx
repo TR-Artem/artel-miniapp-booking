@@ -16,8 +16,8 @@ export default function AppError({
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-surface px-5">
-      <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center ring-1 ring-rose-950/5">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center ring-1 ring-ink/10">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
           <CircleAlert size={24} />
         </span>
         <h1 className="mt-4 font-serif text-[24px] font-semibold text-ink">

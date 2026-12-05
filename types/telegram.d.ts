@@ -29,6 +29,7 @@ type TelegramWebApp = {
     };
   };
   colorScheme?: "light" | "dark";
+  contentSafeAreaInset?: { top: number; bottom: number; left: number; right: number };
   themeParams?: Record<string, string>;
   ready: () => void;
   expand: () => void;

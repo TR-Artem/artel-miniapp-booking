@@ -35,14 +35,14 @@ function ServiceThumb({ name, size }: { name: string; size: number }) {
         width={size}
         height={size}
         unoptimized
-        className="shrink-0 rounded-2xl object-cover ring-1 ring-rose-950/5"
+        className="shrink-0 rounded-2xl object-cover ring-1 ring-ink/10"
         style={{ width: size, height: size }}
       />
     );
   }
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blush to-white text-brand-dark"
+      className="flex shrink-0 items-center justify-center rounded-2xl bg-blush text-brand-dark"
       style={{ width: size, height: size }}
     >
       <Sparkles size={20} />
@@ -100,7 +100,7 @@ export function BookingCard({
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-rose-950/5 pt-3">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/10 pt-3">
         <span className="text-sm font-semibold text-ink">
           {formatPrice(booking.priceKopecks)}
           {booking.bonusUsed > 0 && (
@@ -112,7 +112,7 @@ export function BookingCard({
             type="button"
             onClick={() => onCancel(booking)}
             disabled={cancelling}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 underline underline-offset-4 disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-danger underline underline-offset-4 disabled:opacity-50"
           >
             {cancelling ? "Отменяем…" : "Отменить"}
           </button>
@@ -133,7 +133,7 @@ export function BookingCard({
           )}
           {showRepeat && (
             <Link
-              href={`/booking?serviceId=${booking.service.id}&masterId=${booking.master.id}`}
+              href={`/services?serviceId=${booking.service.id}&masterId=${booking.master.id}`}
               className="press inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-blush text-xs font-semibold text-brand-dark transition"
             >
               <RefreshCw size={15} /> Повторить
@@ -168,10 +168,10 @@ export function NextVisitCard({
         </div>
         <div className="min-w-0">
           <p className="font-serif text-xl leading-tight">{booking.service.name}</p>
-          <p className="mt-1 text-sm text-rose-100/90">
+          <p className="mt-1 text-sm text-danger">
             {weekday}, {formatTime(booking.startAt)} · {formatDuration(booking.service.durationMin)}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-rose-100/90">
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-danger">
             <MasterAvatar name={booking.master.name} photoUrl={booking.master.photoUrl} />
             {booking.master.name}
           </p>
@@ -206,13 +206,13 @@ export function NextVisitCard({
         </button>
       </div>
 
-      <div className="relative mt-3 flex items-center justify-between gap-3 text-[11px] text-rose-100/80">
+      <div className="relative mt-3 flex items-center justify-between gap-3 text-[11px] text-danger">
         <span>{canChange ? "Перенос и отмена — до визита за 3 часа" : "Меньше 3 часов до визита — изменить нельзя"}</span>
         <button
           type="button"
           onClick={() => onCancel?.(booking)}
           disabled={!canChange || cancelling}
-          className="shrink-0 font-semibold text-rose-200 underline underline-offset-4 disabled:opacity-40"
+          className="shrink-0 font-semibold text-danger underline underline-offset-4 disabled:opacity-40"
         >
           {cancelling ? "Отменяем…" : "Отменить"}
         </button>

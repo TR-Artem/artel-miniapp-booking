@@ -10,7 +10,7 @@ const ToastContext = createContext<((message: string, tone?: Tone) => void) | nu
 
 const TONE_STYLES: Record<Tone, { icon: typeof CircleCheck; wrap: string; iconClass: string }> = {
   success: { icon: CircleCheck, wrap: "bg-[#1c1612] text-[#f6f1ea]", iconClass: "text-[#e2c9a0]" },
-  error: { icon: CircleAlert, wrap: "bg-[#8d3b45] text-white", iconClass: "text-white" },
+  error: { icon: CircleAlert, wrap: "bg-danger text-white", iconClass: "text-white" },
   info: { icon: Info, wrap: "bg-[#1c1612] text-[#f6f1ea]", iconClass: "text-[#e2c9a0]" },
 };
 
@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               role="status"
-              className={`animate-toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-[0_16px_36px_-12px_rgba(43,27,46,0.45)] ${style.wrap}`}
+              className={`animate-toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium  ${style.wrap}`}
             >
               <Icon size={18} className={`shrink-0 ${style.iconClass}`} />
               <span className="leading-snug">{item.message}</span>

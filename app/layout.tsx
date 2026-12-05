@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Tenor_Sans } from "next/font/google";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toaster";
@@ -10,9 +10,9 @@ const sans = Manrope({
   display: "swap",
 });
 
-const display = Tenor_Sans({
+const display = Cormorant_Garamond({
   subsets: ["cyrillic", "latin"],
-  weight: "400",
+  weight: ["400", "500", "600"],
   variable: "--font-display",
   display: "swap",
 });
@@ -34,7 +34,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f7f2eb",
+  themeColor: "#f9f8f6",
 };
 
 export default function RootLayout({

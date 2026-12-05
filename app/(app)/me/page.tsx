@@ -393,7 +393,7 @@ export default function MePage() {
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                            positive ? "bg-rose-50 text-rose-600" : "bg-stone-100 text-stone-500"
+                            positive ? "bg-danger-soft text-danger" : "bg-stone-100 text-stone-500"
                           }`}
                         >
                           {positive ? <Plus size={15} /> : <Minus size={15} />}
@@ -405,7 +405,7 @@ export default function MePage() {
                           </p>
                         </div>
                       </div>
-                      <span className={`shrink-0 text-sm font-bold ${positive ? "text-rose-600" : "text-stone-500"}`}>
+                      <span className={`shrink-0 text-sm font-bold ${positive ? "text-danger" : "text-stone-500"}`}>
                         {positive ? "+" : ""}
                         {item.amount}
                       </span>
