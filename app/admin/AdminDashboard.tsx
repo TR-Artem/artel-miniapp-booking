@@ -15,7 +15,6 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
@@ -279,13 +278,11 @@ export function AdminDashboard() {
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-surface pb-16">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-blush to-transparent" />
-
-      <header className="sticky top-0 z-30 border-b border-rose-950/5 bg-white/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] text-gold shadow-[0_8px_18px_-8px_rgba(43,27,46,0.6)]">
-              <Sparkles size={17} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1c1612] font-serif text-lg text-[#f6f1ea]">
+              А
             </div>
             <div>
               <p className="whitespace-nowrap font-serif text-[15px] font-semibold leading-tight text-ink">Астра · админ</p>
@@ -307,7 +304,7 @@ export function AdminDashboard() {
       <main className="relative mx-auto max-w-5xl px-5 py-6">
         <div className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">Расписание</p>
+            <p className="font-serif text-[15px] text-stone-500">Расписание</p>
             <h1 className="mt-1 font-serif text-[28px] font-semibold leading-tight tracking-tight text-ink">
               {formattedDate}
             </h1>
@@ -356,7 +353,7 @@ export function AdminDashboard() {
 
         {data && data.summary.byMaster.length > 0 && (
           <section className="animate-fade-up mt-4 flex flex-wrap items-center gap-2" style={{ animationDelay: "0.12s" }}>
-            <span className="label mr-1">Загрузка</span>
+            <span className="mr-1 text-xs font-medium text-stone-500">Загрузка</span>
             {data.summary.byMaster.map((row) => (
               <span
                 key={row.name}
@@ -451,7 +448,7 @@ export function AdminDashboard() {
                 className="card animate-fade-up group flex gap-4 overflow-hidden !p-0"
                 style={{ animationDelay: `${Math.min(index, 8) * 0.05}s` }}
               >
-                <div className="flex w-24 shrink-0 flex-col items-center justify-center bg-gradient-to-b from-blush to-white px-3 py-5 text-center">
+                <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-ink/10 bg-blush px-3 py-5 text-center">
                   <span className="font-serif text-2xl font-semibold leading-none text-ink">
                     {formatTime(booking.startAt)}
                   </span>
@@ -599,13 +596,13 @@ export function AdminDashboard() {
                     }}
                     className={`press flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl transition ${
                       selected
-                        ? "bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                        ? "bg-brand text-white"
                         : empty
-                          ? "bg-stone-100/70 text-stone-400"
+                          ? "bg-stone-100 text-stone-500"
                           : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
                     }`}
                   >
-                    <span className="text-[10px] font-semibold uppercase opacity-80">{weekday}</span>
+                    <span className="text-[10px] font-semibold uppercase">{weekday}</span>
                     <span className="mt-0.5 font-serif text-[13px] font-semibold">{datePart}</span>
                   </button>
                 );
@@ -624,7 +621,7 @@ export function AdminDashboard() {
                     style={{ animationDelay: `${Math.min(index, 12) * 0.02}s` }}
                     className={`press animate-scale-in h-11 rounded-xl text-sm font-semibold transition ${
                       selected
-                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_8px_16px_-6px_rgba(184,69,110,0.6)]"
+                        ? "animate-pop bg-brand text-white"
                         : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
                     }`}
                   >

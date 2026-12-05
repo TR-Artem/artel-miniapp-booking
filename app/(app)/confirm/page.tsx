@@ -10,7 +10,6 @@ import {
   MapPin,
   Phone,
   Scissors,
-  Sparkles,
 } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import { track } from "@/lib/analytics";
@@ -176,17 +175,13 @@ function ConfirmFlow() {
 
   if (success) {
     return (
-      <div className="relative overflow-hidden px-5 pb-8 pt-12">
-        <span className="pointer-events-none absolute -top-10 left-1/2 h-64 w-64 -translate-x-1/2 animate-drift rounded-full bg-blush blur-3xl" />
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-          <span className="ring-burst absolute inset-0 rounded-full bg-brand/25" />
-          <span className="animate-scale-in relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-dark shadow-[0_16px_32px_-10px_rgba(184,69,110,0.7)]">
-            <svg viewBox="0 0 48 48" className="h-10 w-10" fill="none" stroke="white" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <div className="px-5 pb-8 pt-14">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center">
+          <span className="animate-scale-in flex h-16 w-16 items-center justify-center rounded-full bg-brand">
+            <svg viewBox="0 0 48 48" className="h-9 w-9" fill="none" stroke="white" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 25 L21 33 L36 16" className="check-draw" />
             </svg>
           </span>
-          <Sparkles size={16} className="absolute -right-1 top-1 animate-twinkle text-gold" />
-          <Sparkles size={12} className="absolute -left-1 bottom-2 animate-twinkle text-gold" style={{ animationDelay: "1s" }} />
         </div>
 
         <h1 className="animate-fade-up relative mt-6 text-center font-serif text-[28px] font-semibold text-ink" style={{ animationDelay: "0.5s" }}>
@@ -387,7 +382,6 @@ function ConfirmFlow() {
             "Записываем..."
           ) : (
             <>
-              <Sparkles size={18} />
               Подтвердить запись
             </>
           )}

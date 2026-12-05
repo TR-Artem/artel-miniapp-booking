@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Clock, Sparkles } from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { track } from "@/lib/analytics";
 import type { AvailabilityResponse, MastersResponse } from "@/lib/types";
@@ -147,7 +147,7 @@ function BookingFlow() {
       </div>
 
       <div className="animate-fade-up mt-5 px-5" style={{ animationDelay: "0.05s" }}>
-        <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blush to-white p-4 ring-1 ring-rose-950/5">
+        <div className="flex items-center justify-between border-y border-ink/10 py-4">
           <div>
             <p className="font-serif text-[16px] font-semibold text-ink">{data.service.name}</p>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-stone-500">
@@ -176,7 +176,7 @@ function BookingFlow() {
                 }}
                 className={`press flex w-[7.75rem] shrink-0 flex-col items-center rounded-3xl border p-3.5 text-center transition-all duration-300 ${
                   active
-                    ? "border-brand bg-white shadow-[0_12px_24px_-12px_rgba(184,69,110,0.45)]"
+                    ? "border-brand bg-white"
                     : "border-transparent bg-white/70 ring-1 ring-rose-950/5"
                 }`}
               >
@@ -258,13 +258,13 @@ function BookingFlow() {
                     }}
                     className={`press flex h-[4.25rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl transition-all duration-300 ${
                       active
-                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                        ? "animate-pop bg-brand text-white"
                         : empty
-                          ? "bg-stone-100/70 text-stone-400"
+                          ? "bg-stone-100 text-stone-500"
                           : "bg-white text-stone-600 ring-1 ring-rose-950/5"
                     }`}
                   >
-                    <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide">
                       {weekday}
                     </span>
                     <span className="mt-1 font-serif text-[13px] font-semibold">{datePart}</span>
@@ -289,7 +289,7 @@ function BookingFlow() {
                     }}
                     className={`press h-12 animate-scale-in rounded-2xl text-sm font-semibold transition-all duration-300 ${
                       active
-                        ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                        ? "animate-pop bg-brand text-white"
                         : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
                     }`}
                     style={{ animationDelay: `${Math.min(index, 12) * 0.025}s` }}
@@ -321,7 +321,6 @@ function BookingFlow() {
           }}
           className="btn-primary"
         >
-          <Sparkles size={18} />
           {selectedSlot ? `Продолжить · ${selectedSlot.label}` : "Выберите время"}
           <ChevronRight size={18} />
         </button>

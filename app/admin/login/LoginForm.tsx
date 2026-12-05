@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowLeft, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 
 const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -36,9 +36,6 @@ export function LoginForm() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-surface px-5 py-10">
-      <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 animate-drift rounded-full bg-blush blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 animate-drift rounded-full bg-amber-100/70 blur-3xl" style={{ animationDelay: "-6s" }} />
-
       <div className="relative w-full max-w-sm">
         <Link href="/" className="animate-fade-up mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 transition hover:text-brand-dark">
           <ArrowLeft size={15} />
@@ -47,15 +44,15 @@ export function LoginForm() {
 
         <form
           onSubmit={submit}
-          className="animate-fade-up rounded-[28px] bg-white p-7 shadow-[0_30px_60px_-24px_rgba(43,27,46,0.35)] ring-1 ring-rose-950/5"
+          className="animate-fade-up rounded-lg border border-ink/10 bg-white p-7"
           style={{ animationDelay: "0.08s" }}
         >
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] text-gold shadow-[0_10px_20px_-8px_rgba(43,27,46,0.6)]">
-              <LockKeyhole size={20} />
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#1c1612] font-serif text-xl text-[#f6f1ea]">
+              А
             </span>
             <div>
-              <h1 className="font-serif text-[22px] font-semibold leading-tight text-ink">Вход для администратора</h1>
+              <h1 className="font-serif text-[19px] leading-snug text-ink">Вход для администратора</h1>
               <p className="text-xs text-stone-500">Салон «Астра» · демо</p>
             </div>
           </div>
@@ -103,7 +100,7 @@ export function LoginForm() {
           </div>
 
           <button type="submit" className="btn-primary mt-7" disabled={loading || !password}>
-            {loading ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={17} />}
+            {loading && <Loader2 size={18} className="animate-spin" />}
             {loading ? "Проверяем…" : "Войти"}
           </button>
 

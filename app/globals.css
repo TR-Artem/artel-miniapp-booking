@@ -1,17 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #2b1b2e;
-  --color-brand: #b8456e;
-  --color-brand-dark: #9a3558;
-  --color-blush: #fbe8ef;
-  --color-gold: #d4a373;
-  --color-surface: #fdf8f6;
-  --color-stone-400: #6f625f;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
-    "Times New Roman", serif;
+  --color-ink: #1c1612;
+  --color-brand: #8d3b45;
+  --color-brand-dark: #6e2c35;
+  --color-blush: #f0e6da;
+  --color-gold: #8a6a3e;
+  --color-surface: #f7f2eb;
+  --color-stone-400: #6d5f56;
+  --color-stone-500: #645c56;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), "Iowan Old Style", Georgia, serif;
 }
 
 :root {
@@ -20,161 +19,147 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-ink: #f6ece8;
-  --color-surface: #151012;
-  --color-blush: #3a2730;
-  --color-brand: #e58aa6;
-  --color-brand-dark: #f0a3ba;
-  --color-gold: #d8b574;
-  --color-stone-50: #241d20;
-  --color-stone-100: #2b2226;
-  --color-stone-200: #3a2f34;
-  --color-stone-300: #56474d;
-  --color-stone-400: #9b8b90;
-  --color-stone-500: #b3a3a8;
-  --color-stone-600: #c9bcc0;
-  --color-stone-700: #ddd2d5;
-  --color-stone-800: #eee6e8;
-  --color-stone-900: #f7f1f2;
+  --color-ink: #f4ece4;
+  --color-surface: #171412;
+  --color-blush: #2a231e;
+  --color-brand: #9a4550;
+  --color-brand-dark: #f0c4c8;
+  --color-gold: #e2c9a0;
+  --color-stone-50: #221e1b;
+  --color-stone-100: #2a2521;
+  --color-stone-200: #3a332e;
+  --color-stone-300: #4e453e;
+  --color-stone-400: #a8988c;
+  --color-stone-500: #c0b0a4;
+  --color-stone-600: #d4c6bb;
+  --color-stone-700: #e4d9d0;
+  --color-stone-800: #efe6de;
+  --color-stone-900: #f7f2ec;
+  --color-amber-100: #2e261c;
+  --color-sky-100: #1c262c;
+  --color-orange-50: #2e241c;
+  --color-indigo-50: #1e2230;
 }
 
 [data-theme="dark"] body {
-  background: #0f0b0d;
+  background: #100e0c;
 }
 
 [data-theme="dark"] .bg-white,
 [data-theme="dark"] .card {
-  background-color: #1d171a;
-}
-
-[data-theme="dark"] .card {
-  --tw-ring-color: rgba(255, 255, 255, 0.08);
+  background-color: #1e1a17;
+  border-color: rgba(244, 236, 228, 0.12);
 }
 
 [data-theme="dark"] .bg-white\/70 {
-  background-color: rgba(29, 23, 26, 0.7);
+  background-color: rgba(30, 26, 23, 0.7);
 }
 
 [data-theme="dark"] .bg-white\/80 {
-  background-color: rgba(29, 23, 26, 0.8);
+  background-color: rgba(30, 26, 23, 0.85);
 }
 
 [data-theme="dark"] .bg-white\/90 {
-  background-color: rgba(29, 23, 26, 0.9);
+  background-color: rgba(30, 26, 23, 0.92);
 }
 
 [data-theme="dark"] .bg-stone-50,
 [data-theme="dark"] .bg-stone-100,
 [data-theme="dark"] .bg-stone-100\/60,
 [data-theme="dark"] .bg-stone-100\/70 {
-  background-color: #241d20;
+  background-color: #2a2521;
 }
 
 [data-theme="dark"] .bg-rose-50 {
-  background-color: #3a2730;
+  background-color: #3a2428;
 }
 
 [data-theme="dark"] .bg-violet-50 {
-  background-color: #2e2638;
+  background-color: #2a2433;
 }
 
 [data-theme="dark"] .bg-sky-50 {
-  background-color: #1e2a33;
+  background-color: #1c262c;
 }
 
 [data-theme="dark"] .bg-amber-50 {
-  background-color: #332a1e;
+  background-color: #2e261c;
 }
 
+[data-theme="dark"] .text-rose-500,
 [data-theme="dark"] .text-rose-600,
 [data-theme="dark"] .text-rose-700 {
-  color: #ff9db8;
+  color: #ffb3c4;
 }
 
 [data-theme="dark"] .text-violet-700 {
   color: #c4b5fd;
 }
 
-[data-theme="dark"] .text-sky-700 {
-  color: #93c5fd;
+[data-theme="dark"] .text-sky-700,
+[data-theme="dark"] .text-indigo-600 {
+  color: #a5b4fc;
 }
 
 [data-theme="dark"] .text-amber-700 {
   color: #fcd34d;
 }
 
-[data-theme="dark"] [class*="ring-rose-950"] {
-  --tw-ring-color: rgba(255, 255, 255, 0.08);
+[data-theme="dark"] .text-brand {
+  color: #f0c4c8;
 }
 
-[data-theme="dark"] .shadow-\[0_1px_3px_rgba\(15\,23\,42\,0\.06\)\] {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+[data-theme="dark"] .text-ink\/70 {
+  color: rgba(244, 236, 228, 0.72);
 }
 
-[data-theme="dark"] {
-  --color-amber-100: #33281f;
-  --color-sky-100: #1e2a33;
-  --color-orange-50: #35261f;
-  --color-indigo-50: #1f2236;
-}
-
-[data-theme="dark"] .from-rose-100 {
-  --tw-gradient-from: #3a2730;
-}
-
-[data-theme="dark"] .to-white {
-  --tw-gradient-to: #1d171a;
-}
-
-[data-theme="dark"] .text-indigo-600 {
-  color: #a5b4fc;
-}
-
-[data-theme="dark"] .text-rose-500 {
-  color: #ff9db8;
+[data-theme="dark"] [class*="ring-rose-950"],
+[data-theme="dark"] [class*="ring-stone-900"] {
+  --tw-ring-color: rgba(244, 236, 228, 0.1);
 }
 
 [data-theme="dark"] .chip,
 [data-theme="dark"] .input {
-  background-color: #1d171a;
-  border-color: #3a2f34;
-  color: #eee6e8;
+  background-color: #1e1a17;
+  border-color: #3a332e;
+  color: #f4ece4;
 }
 
 [data-theme="dark"] .chip {
-  color: #d6c9cd;
+  color: #d4c6bb;
 }
 
 [data-theme="dark"] .input::placeholder {
-  color: #9b8b90;
+  color: #a8988c;
 }
 
 [data-theme="dark"] .bg-brand,
 [data-theme="dark"] .chip-active {
-  background-color: #a93b65;
-  border-color: #a93b65;
+  background-color: #9a4550;
+  border-color: #9a4550;
   color: #ffffff;
 }
 
 [data-theme="dark"] .btn-primary {
-  background-image: linear-gradient(135deg, #b8456e, #8e2d52);
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
+  background-color: #9a4550;
   color: #ffffff;
 }
 
 [data-theme="dark"] .btn-primary:disabled {
-  background-image: none;
-  background-color: #2b2226;
-  color: #8f8186;
-  box-shadow: none;
+  background-color: #2a2521;
+  color: #8f8278;
 }
 
 [data-theme="dark"] .skeleton {
-  background-image: linear-gradient(110deg, #2b2226 30%, #3a2f34 50%, #2b2226 70%);
+  background-image: linear-gradient(110deg, #2a2521 30%, #3a332e 50%, #2a2521 70%);
 }
 
-[data-theme="dark"] .text-ink\/70 {
-  color: rgba(246, 236, 232, 0.72);
+[data-theme="dark"] .from-rose-100 {
+  --tw-gradient-from: #3a2428;
+}
+
+[data-theme="dark"] .to-white {
+  --tw-gradient-to: #1e1a17;
 }
 
 html,
@@ -182,8 +167,12 @@ body {
   height: 100%;
 }
 
+html {
+  font-synthesis: none;
+}
+
 body {
-  background: #f3e9e6;
+  background: #efe6da;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -203,51 +192,47 @@ select {
 
 @layer components {
   .card {
-    @apply rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(43,27,46,0.04),0_8px_24px_-12px_rgba(43,27,46,0.10)] ring-1 ring-rose-950/5;
+    @apply rounded-lg border border-ink/10 bg-white p-4;
   }
 
   .btn-primary {
-    @apply relative inline-flex h-13 w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-linear-to-br from-brand to-brand-dark px-4 text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(184,69,110,0.55)] transition-all duration-300 hover:shadow-[0_14px_30px_-8px_rgba(184,69,110,0.6)] active:scale-[0.98] disabled:cursor-not-allowed disabled:from-stone-200 disabled:to-stone-200 disabled:text-stone-500 disabled:shadow-none;
+    @apply inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-[15px] font-semibold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-600;
   }
 
   .btn-secondary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-blush px-4 text-sm font-semibold text-brand-dark transition active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blush px-4 text-sm font-semibold text-brand-dark transition active:scale-[0.98] disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-600 transition hover:bg-blush;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-stone-600 transition hover:bg-blush;
   }
 
   .input {
-    @apply h-12 w-full rounded-2xl border border-stone-200 bg-white px-4 text-[15px] text-ink outline-none transition duration-200 placeholder:text-stone-400 focus:border-brand focus:shadow-[0_0_0_4px_rgba(184,69,110,0.12)];
+    @apply h-12 w-full rounded-lg border border-ink/15 bg-white px-4 text-[15px] text-ink outline-none transition duration-200 placeholder:text-stone-400 focus:border-brand;
   }
 
   .chip {
-    @apply inline-flex h-9 shrink-0 items-center rounded-full border border-stone-200 bg-white px-4 text-sm font-medium text-stone-600 transition duration-200 active:scale-95;
+    @apply inline-flex h-9 shrink-0 items-center rounded-md border border-ink/15 bg-white px-3.5 text-sm font-medium text-stone-600 transition duration-200 active:scale-95;
   }
 
   .chip-active {
-    @apply border-brand bg-brand text-white shadow-[0_6px_14px_-6px_rgba(184,69,110,0.6)];
+    @apply border-brand bg-brand text-white;
   }
 
   .label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400;
+    @apply font-serif text-[15px] text-ink;
   }
 
   .skeleton {
-    @apply rounded-2xl bg-[linear-gradient(110deg,#f3e9e6_30%,#fdf8f6_50%,#f3e9e6_70%)] bg-[length:200%_100%];
+    @apply rounded-lg bg-[linear-gradient(110deg,#efe6da_30%,#f7f2eb_50%,#efe6da_70%)] bg-[length:200%_100%];
     animation: shimmer 1.6s linear infinite;
-  }
-
-  .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand;
   }
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -267,7 +252,7 @@ select {
 @keyframes scale-in {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -277,45 +262,10 @@ select {
 
 @keyframes pop {
   0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.06);
+    transform: scale(0.94);
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(6deg);
-  }
-}
-
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(12px, -10px) scale(1.08);
-  }
-}
-
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.6) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1) rotate(45deg);
   }
 }
 
@@ -334,34 +284,11 @@ select {
   }
 }
 
-@keyframes ring-burst {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
-@keyframes count-glow {
-  0%,
-  100% {
-    text-shadow: 0 0 0 rgba(212, 163, 115, 0);
-  }
-  50% {
-    text-shadow: 0 0 18px rgba(212, 163, 115, 0.55);
-  }
-}
-
 @keyframes sheet-up {
   from {
-    opacity: 0;
     transform: translateY(100%);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -369,22 +296,22 @@ select {
 @keyframes sheet-center {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.97);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-12px) scale(0.96);
+    transform: translateY(-8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -398,74 +325,54 @@ select {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .animate-fade-in {
-  animation: fade-in 0.5s ease-out both;
+  animation: fade-in 0.4s ease-out both;
 }
 
 .animate-scale-in {
-  animation: scale-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: scale-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .animate-pop {
-  animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-drift {
-  animation: drift 14s ease-in-out infinite;
-}
-
-.animate-twinkle {
-  animation: twinkle 2.8s ease-in-out infinite;
+  animation: pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .animate-shimmer {
   animation: shimmer 1.6s linear infinite;
 }
 
-.animate-glow {
-  animation: count-glow 3.2s ease-in-out infinite;
-}
-
 .animate-bar {
   transform-origin: left;
-  animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .animate-sheet-up {
-  animation: sheet-up 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation: sheet-up 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 .animate-sheet-center {
-  animation: sheet-center 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation: sheet-center 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 .animate-toast-in {
-  animation: toast-in 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation: toast-in 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 .check-draw {
   stroke-dasharray: 40;
   stroke-dashoffset: 40;
-  animation: draw 0.6s 0.35s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-
-.ring-burst {
-  animation: ring-burst 1.2s 0.1s ease-out 2;
+  animation: draw 0.5s 0.25s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 .press {
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.15s ease;
 }
 
 .press:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .pb-safe {

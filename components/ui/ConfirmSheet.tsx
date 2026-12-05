@@ -52,8 +52,8 @@ export function ConfirmSheet({
             disabled={loading}
             className={`press inline-flex h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white transition disabled:opacity-60 ${
               destructive
-                ? "bg-gradient-to-br from-rose-500 to-rose-700 shadow-[0_10px_20px_-8px_rgba(225,29,72,0.5)]"
-                : "bg-gradient-to-br from-brand to-brand-dark shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                ? "bg-[#8d3b45]"
+                : "bg-brand"
             }`}
           >
             {loading && <Loader2 size={16} className="animate-spin" />}

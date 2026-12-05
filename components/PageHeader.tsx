@@ -18,7 +18,7 @@ export function PageHeader({
         <Link
           href={backHref}
           aria-label="Назад"
-          className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-stone-600 shadow-[0_4px_12px_-6px_rgba(43,27,46,0.2)] ring-1 ring-rose-950/5"
+          className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-white text-ink"
         >
           <ArrowLeft size={18} />
         </Link>

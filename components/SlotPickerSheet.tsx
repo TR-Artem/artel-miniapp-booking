@@ -59,13 +59,13 @@ export function SlotPickerSheet({
                   }}
                   className={`press flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl transition ${
                     selected
-                      ? "bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_10px_20px_-8px_rgba(184,69,110,0.6)]"
+                      ? "bg-brand text-white"
                       : empty
-                        ? "bg-stone-100/70 text-stone-400"
+                        ? "bg-stone-100 text-stone-500"
                         : "bg-white text-stone-600 ring-1 ring-rose-950/5 hover:ring-rose-300"
                   }`}
                 >
-                  <span className="text-[10px] font-semibold uppercase opacity-80">{weekday}</span>
+                  <span className="text-[10px] font-semibold uppercase">{weekday}</span>
                   <span className="mt-0.5 font-serif text-[13px] font-semibold">{datePart}</span>
                 </button>
               );
@@ -82,7 +82,7 @@ export function SlotPickerSheet({
                 style={{ animationDelay: `${Math.min(index, 12) * 0.02}s` }}
                 className={`press animate-scale-in h-11 rounded-xl text-sm font-semibold transition ${
                   slot === item.startAt
-                    ? "animate-pop bg-gradient-to-br from-brand to-brand-dark text-white shadow-[0_8px_16px_-6px_rgba(184,69,110,0.6)]"
+                    ? "animate-pop bg-brand text-white"
                     : "bg-white text-stone-700 ring-1 ring-rose-950/5 hover:ring-rose-300"
                 }`}
               >

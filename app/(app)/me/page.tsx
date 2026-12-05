@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, Gift, History, LogIn, Minus, Plus, Sparkles } from "lucide-react";
+import { LogIn, Minus, Plus } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import type { AvailabilityResponse, Booking, MeResponse } from "@/lib/types";
 import { formatDateShort, formatTime } from "@/lib/format";
@@ -214,9 +214,9 @@ export default function MePage() {
     );
   }
 
-  const TABS: { id: Tab; label: string; count: number; icon: typeof CalendarCheck }[] = [
-    { id: "upcoming", label: "Предстоящие", count: upcoming.length, icon: CalendarCheck },
-    { id: "history", label: "История", count: past.length, icon: History },
+  const TABS: { id: Tab; label: string; count: number }[] = [
+    { id: "upcoming", label: "Предстоящие", count: upcoming.length },
+    { id: "history", label: "История", count: past.length },
   ];
 
   return (
@@ -267,23 +267,14 @@ export default function MePage() {
       />
 
       <div className="mt-2 px-5">
-        <section className="animate-fade-up relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#3a2340] to-[#1f1422] p-4 text-white shadow-[0_16px_32px_-16px_rgba(43,27,46,0.6)]">
-          <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-rose-400/20 blur-2xl" />
-          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
-            <Gift size={20} className="text-rose-300" />
-          </span>
-          <div className="relative min-w-0 flex-1">
-            <p className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-rose-100/80">
-              Бонусный счёт
-            </p>
-            <p className="text-xl font-bold leading-tight">
-              {me?.client.bonusBalance ?? 0}{" "}
-              <span className="text-sm font-medium text-rose-100/85">бонусов</span>
-            </p>
-            <p className="mt-0.5 text-[11px] leading-4 text-rose-100/75">
-              5% после визита · списать до 30% стоимости
-            </p>
+        <section className="animate-fade-up flex items-baseline justify-between border-b border-ink/10 pb-4">
+          <div>
+            <p className="font-serif text-lg text-ink">Бонусный счёт</p>
+            <p className="mt-0.5 text-xs text-stone-500">5% после визита, списать до 30%</p>
           </div>
+          <p className="font-serif text-[32px] leading-none text-ink">
+            {me?.client.bonusBalance ?? 0}
+          </p>
         </section>
       </div>
 
@@ -306,10 +297,9 @@ export default function MePage() {
       )}
 
       <div className="mt-5 px-5">
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-stone-100/70 p-1 ring-1 ring-rose-950/5">
+        <div role="tablist" className="flex gap-6 border-b border-ink/10">
           {TABS.map((item) => {
             const active = tab === item.id;
-            const Icon = item.icon;
             return (
               <button
                 key={item.id}
@@ -317,19 +307,12 @@ export default function MePage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`press flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-300 ${
-                  active ? "bg-white text-ink shadow-[0_6px_16px_-10px_rgba(43,27,46,0.35)]" : "text-stone-500"
+                className={`press -mb-px flex h-11 items-center gap-2 border-b-2 text-sm font-semibold transition-colors ${
+                  active ? "border-brand text-ink" : "border-transparent text-stone-500"
                 }`}
               >
-                <Icon size={16} />
                 {item.label}
-                <span
-                  className={`rounded-full px-1.5 text-[11px] font-bold ${
-                    active ? "bg-blush text-brand-dark" : "bg-stone-200/70 text-stone-500"
-                  }`}
-                >
-                  {item.count}
-                </span>
+                <span className={active ? "text-brand-dark" : "text-stone-400"}>{item.count}</span>
               </button>
             );
           })}
@@ -348,10 +331,7 @@ export default function MePage() {
             />
           ) : (
             <div className="card flex flex-col items-center text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blush text-brand-dark">
-                <Sparkles size={22} />
-              </span>
-              <p className="mt-3 font-serif text-lg text-ink">Активных записей нет</p>
+              <p className="font-serif text-lg text-ink">Активных записей нет</p>
               <p className="mt-1 text-sm text-stone-500">Выберите услугу и удобное время за пару минут</p>
               <Link href="/services" className="btn-primary mt-4">
                 Записаться

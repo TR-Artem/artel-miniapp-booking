@@ -20,9 +20,9 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
               }`}
             >
               <span
-                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-all duration-500 ${
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-colors duration-300 ${
                   active
-                    ? "scale-110 bg-brand text-white shadow-[0_4px_10px_-2px_rgba(184,69,110,0.6)]"
+                    ? "bg-brand text-white"
                     : done
                       ? "bg-blush text-brand-dark"
                       : "bg-stone-100 text-stone-500"
@@ -37,7 +37,7 @@ export function StepProgress({ current }: { current: 1 | 2 | 3 }) {
       </div>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-stone-200/70">
         <div
-          className="h-full rounded-full bg-linear-to-r from-brand to-gold transition-transform duration-700 ease-out"
+          className="h-full bg-brand transition-transform duration-700 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>

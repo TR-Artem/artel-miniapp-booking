@@ -9,9 +9,9 @@ type ToastItem = { id: number; message: string; tone: Tone };
 const ToastContext = createContext<((message: string, tone?: Tone) => void) | null>(null);
 
 const TONE_STYLES: Record<Tone, { icon: typeof CircleCheck; wrap: string; iconClass: string }> = {
-  success: { icon: CircleCheck, wrap: "bg-ink text-white", iconClass: "text-gold" },
-  error: { icon: CircleAlert, wrap: "bg-rose-700 text-white", iconClass: "text-rose-100" },
-  info: { icon: Info, wrap: "bg-ink text-white", iconClass: "text-gold" },
+  success: { icon: CircleCheck, wrap: "bg-[#1c1612] text-[#f6f1ea]", iconClass: "text-[#e2c9a0]" },
+  error: { icon: CircleAlert, wrap: "bg-[#8d3b45] text-white", iconClass: "text-white" },
+  info: { icon: Info, wrap: "bg-[#1c1612] text-[#f6f1ea]", iconClass: "text-[#e2c9a0]" },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {

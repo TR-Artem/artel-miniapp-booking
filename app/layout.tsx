@@ -1,7 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope, Tenor_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toaster";
+
+const sans = Manrope({
+  subsets: ["cyrillic", "latin"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const display = Tenor_Sans({
+  subsets: ["cyrillic", "latin"],
+  weight: "400",
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Астра · Запись онлайн",
@@ -20,7 +34,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fdf8f6",
+  themeColor: "#f7f2eb",
 };
 
 export default function RootLayout({
@@ -31,7 +45,7 @@ export default function RootLayout({
   const metrikaId = process.env.NEXT_PUBLIC_METRIKA_ID;
 
   return (
-    <html lang="ru" suppressHydrationWarning>
+    <html lang="ru" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <ToastProvider>{children}</ToastProvider>
         <Script

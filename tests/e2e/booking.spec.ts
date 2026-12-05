@@ -42,11 +42,15 @@ test("админ входит, фильтрует и выгружает CSV", as
   await expect(page.getByText("Расписание")).toBeVisible();
   await expect(page.getByLabel("Фильтр по мастеру")).toBeVisible();
 
-  await page.getByRole("button", { name: "Следующий день" }).click();
-  await page.waitForTimeout(800);
+  const csvButton = page.getByRole("button", { name: /CSV/ });
+  for (let attempt = 0; attempt < 21 && (await csvButton.isDisabled()); attempt += 1) {
+    await page.getByRole("button", { name: "Следующий день" }).click();
+    await page.waitForTimeout(400);
+  }
+  await expect(csvButton).toBeEnabled();
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: /CSV/ }).click();
+  await csvButton.click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain("astra-bookings");
 });

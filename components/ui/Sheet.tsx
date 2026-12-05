@@ -52,7 +52,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="animate-sheet-up relative w-full max-w-md overflow-hidden rounded-t-[28px] bg-white shadow-[0_-24px_60px_-20px_rgba(43,27,46,0.35)] sm:animate-sheet-center sm:rounded-[28px] sm:shadow-2xl"
+        className="animate-sheet-up relative w-full max-w-md overflow-hidden rounded-t-xl border-t border-ink/10 bg-white sm:animate-sheet-center sm:rounded-xl sm:border"
       >
         <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden>
           <span className="h-1.5 w-10 rounded-full bg-stone-200" />
